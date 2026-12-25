@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Explore all 11 valid cube nets, 4 overlap traps, cuboid &amp; triangular prism with live 2D-to-3D folding, opposite-face coloring, and instant offline A4 printable PDF export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Net Fold Workshop">
+  <meta property="og:description" content="All 11 cube nets, overlap traps, cuboid &amp; prism with live 2D↔3D folding and pure-JS A4 printable PDF templates. 100% offline.">
+  <title>Net Fold Workshop</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./nets.js"></script>
+  <script defer src="./pdf.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Net Fold Workshop</strong>
+        <span class="ver-group" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share link" title="Share link">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText">Unexpected error occurred.</span>
+      <button id="errorReset" type="button">Reload</button>
+    </div>
+
+    <main class="workspace">
+      <section class="stage-pane" aria-label="Interactive 2D to 3D workspace">
+        <div class="stage-meta">
+          <div class="net-heading">
+            <span id="netCode" class="net-code" dir="ltr">C01</span>
+            <h1 id="netTitle" class="net-title">Cross (1-4-1)</h1>
+          </div>
+          <span id="netBadge" class="badge valid">Valid</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="foldCanvas" aria-label="Interactive 2D and 3D net model"></canvas>
+          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+            </svg>
+          </button>
+          <div id="statusBar" class="status-pill" role="status" aria-live="polite">
+            <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">Drag slider to fold 2D → 3D · Tap faces to paint</span>
+          </div>
+        </div>
+
+        <div class="fold-controls">
+          <button id="playBtn" type="button" class="play-btn" aria-label="Play fold animation">
+            <svg id="playIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <polygon points="7,5 19,12 7,19"/>
+            </svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="5" width="4.5" height="14" rx="1"/>
+              <rect x="13.5" y="5" width="4.5" height="14" rx="1"/>
+            </svg>
+          </button>
+          <div class="slider-group">
+            <button id="btnFlat" type="button" class="end-btn" data-text="flat2d">2D Flat</button>
+            <input id="foldSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Fold progress">
+            <button id="btnSolid" type="button" class="end-btn" data-text="solid3d">3D Closed</button>
+          </div>
+          <output id="foldPct" class="fold-pct" for="foldSlider" dir="ltr">0%</output>
+        </div>
+      </section>
+
+      <aside class="side-pane">
+        <div class="panel-block paint-block">
+          <div class="block-head">
+            <span class="block-title" data-text="paintLabel">Mark opposite faces</span>
+            <span id="pairStatus" class="pair-status" dir="ltr"></span>
+          </div>
+          <div class="swatch-row">
+            <button id="swatch0" type="button" class="swatch-btn active" data-color="0" aria-label="Blue" style="--sw:#4a6fa5"></button>
+            <button id="swatch1" type="button" class="swatch-btn" data-color="1" aria-label="Clay" style="--sw:#c26d4a"></button>
+            <button id="swatch2" type="button" class="swatch-btn" data-color="2" aria-label="Moss" style="--sw:#4c7c63"></button>
+            <button id="swatch3" type="button" class="swatch-btn" data-color="3" aria-label="Amber" style="--sw:#c79a3b"></button>
+            <button id="swatchErase" type="button" class="swatch-btn eraser-btn" data-color="-1" aria-label="Eraser">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4L11 19"/>
+                <path d="M22 21H7"/>
+                <path d="m5 11 9 9"/>
+              </svg>
+            </button>
+          </div>
+          <div class="paint-actions">
+            <button id="revealOppBtn" type="button" class="text-chip" data-text="revealOpposites">Show opposites</button>
+            <button id="clearColorBtn" type="button" class="text-chip" data-text="clearColors">Clear colors</button>
+          </div>
+        </div>
+
+        <div class="panel-block library-block">
+          <div class="tab-bar" role="tablist">
+            <button id="tabCube" type="button" role="tab" class="tab-btn active" aria-selected="true" data-cat="cube" data-text="tabCube">Cube · 11</button>
+            <button id="tabDecoy" type="button" role="tab" class="tab-btn" aria-selected="false" data-cat="decoy" data-text="tabDecoy">Traps · 4</button>
+            <button id="tabOther" type="button" role="tab" class="tab-btn" aria-selected="false" data-cat="other" data-text="tabOther">Prism &amp; Box</button>
+          </div>
+          <div id="netGrid" class="net-grid" role="listbox" aria-label="Net templates"></div>
+        </div>
+
+        <div class="panel-block action-block">
+          <button id="exportPdfBtn" type="button" class="primary-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span data-text="exportPdf">Print A4 PDF</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p data-rich="helpIntro1"></p>
+      <p data-rich="helpIntro2"></p>
+      <p data-rich="helpIntro3"></p>
+      <p data-rich="helpIntro4"></p>
+    </div>
+
+    <div class="help-section prefs-section">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="showNumbers">Face numbers</span>
+        <input id="prefNumbers" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="showTabs">Glue tabs</span>
+        <input id="prefTabs" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="soundPref">Sound feedback</span>
+        <input id="prefSound" type="checkbox" checked>
+      </label>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="net-fold.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=net-fold&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
