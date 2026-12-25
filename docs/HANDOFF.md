@@ -29,19 +29,23 @@
 
 ## GitHub 儲存庫與清單狀態
 - 儲存庫：`https://github.com/peterkuo/net-fold`（公開，`main` 分支，GitHub Pages 根目錄）
+- 首版發布提交：`33525dd2e99b9549e9bfbe150d4abef2aece0928`（`v001 · Beta`）
+- GitHub Pages 官方狀態：`built`（`https_enforced: true`，`error: null`）
 - 正式網址：`https://peterkuo.github.io/net-fold/`
-- 公開目錄：透過 `tools/publish-app.mjs net-fold --publish --queue` 排入投遞箱（待 `webApps` 專屬窗口批次合併上架，不搶 `webApps` 鎖）。
+- 公開目錄投遞箱：`publish-app.mjs net-fold --publish --queue` 成功入隊（`queue id: 34`，`status: pending`），待 `webApps` 專屬窗口批次合併上架。
+- Local 本機清單：已執行 `catalog.mjs --add net-fold "展開圖折紙工坊"`（`catalog.mjs --refresh` 因本機環境連 `peterkuo.github.io:443` 逾時未等待完畢，待網路環境恢復後補刷）。
 - 統計：沿用 `taione` GoatCounter 固定路徑 `/net-fold/`，僅正式站線上頂層開啟時送出一次。
 
 ## 本機預覽、測試與發布指令
 - `node tools/prepare-preview.mjs`
-- `node --test tools/verify.mjs`
+- `node --test tools/verify.mjs`（20/20 PASS）
 - `node tools/preview.mjs`
-- `node ../webapp-kit/tools/stability-lint.mjs net-fold`
-- `node ../webapp-kit/tools/stability-smoke.mjs net-fold`
+- `node ../webapp-kit/tools/stability-lint.mjs net-fold --strict`（0 error / 0 warn）
+- `node ../webapp-kit/tools/stability-smoke.mjs net-fold`（5/5 gates PASS）
 
 ## 已知限制與下一步
 - 本版為 `v001 · Beta`（已具完整 18 語系、17 組展開圖、純 JS A4 PDF、離線單檔）。
 - 目前 `gh` CLI 憑證不含 `workflow` scope，故首版未推送 `.github/workflows/verify.yml`（本機已完整通過 `node --test tools/verify.mjs`、`stability-lint --strict`、`stability-smoke` 與無頭 Edge E2E 實測）。後續取得 `workflow` scope 時可再補回 GitHub Actions 自動化工作流程。
+- 本機直連 `peterkuo.github.io:443` 逾時（curl 28），故正式站 HTTP 200 與線上 GoatCounter 請求尚未在本機實測，待手機或外網環境開啟確認。
 - **待實機測試項目**：iPhone Safari 與主畫面頂端安全區清晰度、觸控單指拖曳旋轉與點面上色體感、Android Chrome 安裝圖示與列印 PDF 預覽、實體印表機 100% 比例尺校正（40–46 mm）。
 - **轉正（移除 Beta）前必做**：依 `webapp-kit/docs/PERSONA-QA.md` 進行 5 角色黑盒假人驗貨。

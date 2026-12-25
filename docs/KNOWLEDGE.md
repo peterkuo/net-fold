@@ -46,4 +46,5 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-- `2026-12-25`｜v001 · Beta 建置與驗收完成，待正式公開發布與排入目錄投遞箱。
+- `2026-12-25`｜已完成 `v001 · Beta` 建置、全套自動化與 E2E 截圖驗收、本機 Git 提交（`33525dd`）、建立公開倉 `peterkuo/net-fold`、啟用 GitHub Pages（`status: built`）並排入公開目錄投遞箱（`queue id: 34`）。
+- `2026-12-25`｜環境限制紀錄：`gh` token 無 `workflow` scope（暫略 `.github/workflows/verify.yml`），且本機環境直連 `peterkuo.github.io:443` 逾時（curl 28），正式站 HTTP 200 待外網／手機確認。
