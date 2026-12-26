@@ -376,11 +376,25 @@ test('all 11 cube nets are unique and valid, 4 decoys overlap, cuboid/prism clos
       assert.equal(net.oppositePairs.length, 1);
       prisms++;
     }
-    const bytes = buildPdfBytes(net, { useBanner: false, version: 'v001' });
+    const bytes = buildPdfBytes(net, { useBanner: false, version: 'v002', showTabs: true });
     const head = Buffer.from(bytes.slice(0, 8)).toString('ascii');
     const tail = Buffer.from(bytes.slice(-16)).toString('ascii');
     assert.ok(head.startsWith('%PDF-1.4'), net.id + ' PDF header');
     assert.ok(tail.includes('%%EOF'), net.id + ' PDF EOF');
+    const noTabs = buildPdfBytes(net, { useBanner: false, version: 'v002', showTabs: false });
+    const noTabsTxt = Buffer.from(noTabs).toString('latin1');
+    assert.ok(noTabsTxt.startsWith('%PDF-1.4') && noTabsTxt.includes('%%EOF'), net.id + ' PDF without tabs');
+    if (net.glueTabs.length > 0) {
+      assert.ok(noTabs.length < bytes.length, net.id + ' showTabs:false should omit glue tab geometry');
+    }
+    const mb = noTabsTxt.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+    const scaleMatch = noTabsTxt.match(/([\d.]+) [\d.]+ Td \((1 unit = [^\)]+)\)/);
+    assert.ok(mb && scaleMatch, net.id + ' footer scale line present');
+    const pageW = Number(mb[1]);
+    const marginPt = 16 * 72 / 25.4;
+    const scaleX = Number(scaleMatch[1]);
+    const estRight = scaleX + scaleMatch[2].length * 4.15;
+    assert.ok(estRight <= pageW - marginPt + 2, net.id + ' footer scale label must stay inside right margin');
   }
   assert.equal(cubeSigs.size, 11);
   assert.equal(decoys, 4);

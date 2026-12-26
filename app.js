@@ -97,6 +97,7 @@
   let lastFrameTime = 0;
   let lastClosedSoundKey = '';
   let toastTimer = 0;
+  let toastActionHandler = null;
   let dragInfo = null;
   let projectedFacesCache = [];
 
@@ -264,12 +265,47 @@
   };
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-  function showToast(msg) {
+  function hideToast() {
     const node = el('toast');
-    node.textContent = msg;
-    node.hidden = false;
+    if (!node) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { node.hidden = true; }, 1800);
+    toastActionHandler = null;
+    try { if (node.matches(':popover-open') && node.hidePopover) node.hidePopover(); } catch {}
+    node.hidden = true;
+    const act = el('toastAction');
+    if (act) act.hidden = true;
+  }
+
+  function showToast(msg, actionLabel, onAction) {
+    const node = el('toast');
+    const msgNode = el('toastMsg');
+    const actNode = el('toastAction');
+    if (!node || !msgNode) return;
+    msgNode.textContent = msg;
+    if (actNode && actionLabel && typeof onAction === 'function') {
+      toastActionHandler = onAction;
+      actNode.textContent = actionLabel;
+      actNode.hidden = false;
+    } else if (actNode) {
+      toastActionHandler = null;
+      actNode.hidden = true;
+    }
+    node.hidden = false;
+    try { if (node.showPopover && !node.matches(':popover-open')) node.showPopover(); } catch {}
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, toastActionHandler ? 4200 : 1800);
+  }
+
+  el('toastAction').onclick = () => {
+    const fn = toastActionHandler;
+    hideToast();
+    if (typeof fn === 'function') fn();
+  };
+
+  function isViewModified() {
+    const zoomChanged = Math.abs(state.zoom - 1) > 0.01;
+    const angleChanged = state.fold > 0 && (Math.abs(state.yaw - DEFAULT_YAW) > 0.01 || Math.abs(state.pitch - DEFAULT_PITCH) > 0.01);
+    return zoomChanged || angleChanged;
   }
 
   // --- Helpers for active net & face colors ---
@@ -297,10 +333,12 @@
     el('foldSlider').value = String(Math.round(state.fold));
     el('foldPct').textContent = Math.round(state.fold) + '%';
 
-    // Update play / pause icons
+    // Update play / pause icons & reset-view visibility
     el('playIcon').hidden = isAnimating;
     el('pauseIcon').hidden = !isAnimating;
     el('playBtn').setAttribute('aria-label', isAnimating ? t('pauseFold') : t('playFold'));
+    el('resetViewBtn').hidden = !isViewModified();
+    el('revealOppBtn').disabled = !net.valid || !net.oppositePairs.length;
 
     // Update swatch active ring
     for (let i = 0; i < 4; i++) {
@@ -573,6 +611,21 @@
     // Sort faces back-to-front by centroid depth
     const lightDir = ENGINE.vNorm([0.38, 0.52, 0.76]);
     const overlapSet = (foldT >= 0.68 && !net.valid) ? net.analysisFull.overlappingFaceIds : new Set();
+    const freeEdgeKeys = new Set(net.freeEdges.map(e => `${e.faceId}:${e.edgeIdx}`));
+
+    // Identify adjacent same-color conflicts on valid nets for direct canvas feedback
+    const conflictFaceIds = new Set();
+    if (net.valid && net.oppositePairs.length) {
+      for (let i = 0; i < faceColors.length; i++) {
+        if (faceColors[i] < 0) continue;
+        for (let j = i + 1; j < faceColors.length; j++) {
+          if (faceColors[j] === faceColors[i] && net.oppositeOf.get(i) !== j) {
+            conflictFaceIds.add(i);
+            conflictFaceIds.add(j);
+          }
+        }
+      }
+    }
 
     const drawList = net.faces.map(face => {
       const v3 = verts3D[face.id];
@@ -638,30 +691,34 @@
         ctx.closePath();
       }
 
-      // Face outline (crisp paper ink)
-      ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
-      ctx.lineWidth = isOverlap ? 2.1 : 1.5;
+      // Face outline: separate free cut edges (solid) from hinge fold creases (dashed) when unfolded/folding
       ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      // Subtle dashed inner fold edge markers on hinged edges while flat or half-folded
-      if (foldT < 0.95) {
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = '#5f7e6c';
-        ctx.lineWidth = 1.25;
-        const hEdge = net.parentOf.get(face.id);
-        if (hEdge) {
-          const idxA = face.verts2D.findIndex(v => Math.hypot(v[0] - hEdge.a2D[0], v[1] - hEdge.a2D[1]) < 1e-4);
-          const idxB = face.verts2D.findIndex(v => Math.hypot(v[0] - hEdge.b2D[0], v[1] - hEdge.b2D[1]) < 1e-4);
-          if (idxA >= 0 && idxB >= 0) {
-            ctx.beginPath();
-            ctx.moveTo(proj[idxA].x, proj[idxA].y);
-            ctx.lineTo(proj[idxB].x, proj[idxB].y);
-            ctx.stroke();
+      ctx.lineCap = 'round';
+      if (foldT >= 0.95) {
+        ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+        ctx.lineWidth = isOverlap ? 2.1 : 1.5;
+        ctx.stroke();
+      } else {
+        const nVerts = proj.length;
+        for (let ei = 0; ei < nVerts; ei++) {
+          const pA = proj[ei];
+          const pB = proj[(ei + 1) % nVerts];
+          const isFree = freeEdgeKeys.has(`${face.id}:${ei}`);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          if (isFree) {
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+            ctx.lineWidth = isOverlap ? 2.1 : 1.6;
+          } else {
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#4a6b58';
+            ctx.lineWidth = 1.45;
           }
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // Centered face number
@@ -674,14 +731,28 @@
         ctx.fillText(face.label, pcx, pcy + 0.5);
       }
 
-      // Subtle opposite-pair ring dot if user painted matching opposite faces correctly
+      // Subtle opposite-pair dot (matched) or adjacent-conflict warning mark on the face
       if (net.valid && colorIdx >= 0) {
-        const opp = net.oppositeOf.get(face.id);
-        if (opp !== undefined && faceColors[opp] === colorIdx) {
+        const markY = pcy + Math.max(15, baseScale * 0.25);
+        if (conflictFaceIds.has(face.id)) {
+          ctx.save();
+          ctx.strokeStyle = '#b24336';
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(pcx, pcy + Math.max(15, baseScale * 0.25), 3.3, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE[colorIdx];
-          ctx.fill();
+          ctx.moveTo(pcx - 3.6, markY - 3.6);
+          ctx.lineTo(pcx + 3.6, markY + 3.6);
+          ctx.moveTo(pcx + 3.6, markY - 3.6);
+          ctx.lineTo(pcx - 3.6, markY + 3.6);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const opp = net.oppositeOf.get(face.id);
+          if (opp !== undefined && faceColors[opp] === colorIdx) {
+            ctx.beginPath();
+            ctx.arc(pcx, markY, 3.3, 0, Math.PI * 2);
+            ctx.fillStyle = PALETTE[colorIdx];
+            ctx.fill();
+          }
         }
       }
     }
@@ -710,9 +781,20 @@
     if (total >= 6) {
       dragInfo.moved = true;
       // Gently nudge fold off 0 if user drags while flat so orbiting makes immediate visual sense
-      if (state.fold === 0) return;
+      let foldNudged = false;
+      if (state.fold === 0) {
+        stopAnimation(false);
+        state.fold = 12;
+        foldNudged = true;
+      }
       state.yaw += dx * 0.0085;
       state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch + dy * 0.0085));
+      if (foldNudged) {
+        saveState();
+        updateMetaUI();
+      } else {
+        el('resetViewBtn').hidden = !isViewModified();
+      }
       drawCanvas();
     }
   });
@@ -765,6 +847,7 @@
     ev.preventDefault();
     const factor = ev.deltaY > 0 ? 0.93 : 1.07;
     state.zoom = Math.max(0.65, Math.min(1.65, state.zoom * factor));
+    el('resetViewBtn').hidden = !isViewModified();
     drawCanvas();
   }, { passive: false });
 
@@ -867,6 +950,7 @@
     state.pitch = DEFAULT_PITCH;
     state.zoom = 1;
     sfxTap();
+    updateMetaUI();
     drawCanvas();
   };
 
@@ -888,11 +972,21 @@
 
   el('clearColorBtn').onclick = () => {
     const net = getNet();
+    const prev = getFaceColors(net).slice();
+    if (!prev.some(c => c >= 0)) return;
     state.colorsByNet[net.id] = new Array(net.faces.length).fill(-1);
     sfxTap();
     saveState();
     updateMetaUI();
     drawCanvas();
+    showToast(t('colorsCleared'), t('undo'), () => {
+      state.colorsByNet[net.id] = prev;
+      sfxPaint();
+      saveState();
+      updateMetaUI();
+      drawCanvas();
+      showToast(t('colorsRestored'));
+    });
   };
 
   el('revealOppBtn').onclick = () => {
@@ -941,6 +1035,7 @@
         faceColors: colors,
         palette: PALETTE,
         showNumbers: state.showNumbers,
+        showTabs: state.showTabs,
         title: `${t('appTitle')} — ${net.code} ${t('netLabel_' + net.id)}`,
         subtitle: net.valid ? t('pdfSubtitleValid') : t('pdfSubtitleInvalid'),
         legendCut: t('legendCut'),

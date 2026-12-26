@@ -30,7 +30,7 @@
     <header class="topbar">
       <div class="brand">
         <strong id="appTitle" data-text="appTitle">Net Fold Workshop</strong>
-        <span class="ver-group" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+        <span class="ver-group" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -62,7 +62,7 @@
 
         <div class="canvas-wrap">
           <canvas id="foldCanvas" aria-label="Interactive 2D and 3D net model"></canvas>
-          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view">
+          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view" hidden>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
               <polyline points="3 3 3 8 8 8"/>
@@ -85,9 +85,9 @@
             </svg>
           </button>
           <div class="slider-group">
-            <button id="btnFlat" type="button" class="end-btn" data-text="flat2d">2D Flat</button>
+            <button id="btnFlat" type="button" class="end-btn"><span class="end-full" data-text="flat2d">2D Flat</span><span class="end-short" aria-hidden="true" dir="ltr">2D</span></button>
             <input id="foldSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Fold progress">
-            <button id="btnSolid" type="button" class="end-btn" data-text="solid3d">3D Closed</button>
+            <button id="btnSolid" type="button" class="end-btn"><span class="end-full" data-text="solid3d">3D Closed</span><span class="end-short" aria-hidden="true" dir="ltr">3D</span></button>
           </div>
           <output id="foldPct" class="fold-pct" for="foldSlider" dir="ltr">0%</output>
         </div>
@@ -114,7 +114,7 @@
           </div>
           <div class="paint-actions">
             <button id="revealOppBtn" type="button" class="text-chip" data-text="revealOpposites">Show opposites</button>
-            <button id="clearColorBtn" type="button" class="text-chip" data-text="clearColors">Clear colors</button>
+            <button id="clearColorBtn" type="button" class="text-chip clear-chip" data-text="clearColors">Clear colors</button>
           </div>
         </div>
 
@@ -141,7 +141,10 @@
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" class="toast-action" hidden></button>
+  </div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">

@@ -284,11 +284,11 @@ button:disabled { opacity: 0.55; cursor: default; }
   height: 44px;
   padding: 0;
   border-radius: 12px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: var(--surface);
   flex-shrink: 0;
 }
-.play-btn:hover { background: #2c4b3d; }
+.play-btn:hover { background: #1a231c; }
 .slider-group {
   flex: 1;
   min-width: 0;
@@ -308,6 +308,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   flex-shrink: 0;
 }
 .end-btn:hover { background: var(--surface-muted); color: var(--ink); }
+.end-short { display: none; }
 #foldSlider {
   flex: 1;
   min-width: 72px;
@@ -411,6 +412,15 @@ button:disabled { opacity: 0.55; cursor: default; }
   border-radius: 10px;
   white-space: nowrap;
 }
+.clear-chip {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+.clear-chip:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
 
 /* Library tabs & thumbnail grid */
 .library-block { flex: 1; min-height: 0; }
@@ -496,25 +506,47 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .primary-btn:hover { background: #2c4b3d; }
 
-/* Toast */
+/* Toast (Top Layer popover with safe fallback) */
 .toast {
   position: fixed;
-  bottom: max(22px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: 0;
   background: var(--ink);
   color: var(--surface);
-  padding: 9px 18px;
+  padding: 7px 14px;
   border-radius: 999px;
   font-size: 0.88rem;
-  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   z-index: 40;
   white-space: nowrap;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 28px);
+  box-shadow: 0 6px 20px rgba(24, 34, 27, 0.22);
+}
+.toast:not(:has(.toast-action:not([hidden]))) {
+  pointer-events: none;
+  padding: 9px 18px;
+}
+.toast[hidden] { display: none !important; }
+#toastMsg {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.toast[hidden] { display: none; }
+.toast-action {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.16);
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.toast-action:hover { background: rgba(255, 254, 249, 0.28); }
 
 /* Help dialog */
 dialog {
@@ -595,11 +627,19 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
+  .stage-pane { gap: 8px; }
+  .side-pane { gap: 8px; }
   .canvas-wrap {
-    min-height: clamp(270px, 44dvh, 420px);
+    min-height: clamp(200px, 33dvh, 300px);
   }
+  .panel-block {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .swatch-row { gap: 6px; }
+  .paint-actions { gap: 6px; }
   .net-grid {
     display: flex;
     overflow-x: auto;
@@ -609,21 +649,44 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     -webkit-overflow-scrolling: touch;
   }
   .net-card {
-    flex: 0 0 82px;
-    min-height: 76px;
+    flex: 0 0 80px;
+    min-height: 74px;
   }
   .end-btn {
-    padding: 4px 5px;
-    font-size: 0.74rem;
+    padding: 4px 6px;
+    font-size: 0.76rem;
   }
 }
 
-@media (max-width: 440px) {
-  .shell { gap: 9px; }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: nowrap; gap: 6px; }
+  .brand { flex-direction: column; gap: 0; }
+  .brand strong { font-size: 0.98rem; line-height: 1.2; }
+  .ver-group { font-size: 0.72rem; line-height: 1.2; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  #language {
+    min-width: 0;
+    max-width: 102px;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell { gap: 8px; }
   .fold-controls { padding: 6px 8px; gap: 6px; }
-  .end-btn { display: none; }
-  .net-title { font-size: 0.98rem; }
-  .panel-block { padding: 10px; }
+  .end-full { display: none; }
+  .end-short { display: inline; font-weight: 600; }
+  .end-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0.82rem;
+    background: var(--surface-muted);
+    color: var(--ink);
+  }
+  .fold-pct { min-width: 2.6rem; font-size: 0.86rem; }
+  .net-title { font-size: 0.96rem; }
   .swatch-btn { width: 44px; height: 44px; }
   .tab-btn { font-size: 0.74rem; padding: 4px 3px; }
 }

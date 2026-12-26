@@ -298,11 +298,11 @@ button:disabled { opacity: 0.55; cursor: default; }
   height: 44px;
   padding: 0;
   border-radius: 12px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: var(--surface);
   flex-shrink: 0;
 }
-.play-btn:hover { background: #2c4b3d; }
+.play-btn:hover { background: #1a231c; }
 .slider-group {
   flex: 1;
   min-width: 0;
@@ -322,6 +322,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   flex-shrink: 0;
 }
 .end-btn:hover { background: var(--surface-muted); color: var(--ink); }
+.end-short { display: none; }
 #foldSlider {
   flex: 1;
   min-width: 72px;
@@ -425,6 +426,15 @@ button:disabled { opacity: 0.55; cursor: default; }
   border-radius: 10px;
   white-space: nowrap;
 }
+.clear-chip {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+.clear-chip:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
 
 /* Library tabs & thumbnail grid */
 .library-block { flex: 1; min-height: 0; }
@@ -510,25 +520,47 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .primary-btn:hover { background: #2c4b3d; }
 
-/* Toast */
+/* Toast (Top Layer popover with safe fallback) */
 .toast {
   position: fixed;
-  bottom: max(22px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: 0;
   background: var(--ink);
   color: var(--surface);
-  padding: 9px 18px;
+  padding: 7px 14px;
   border-radius: 999px;
   font-size: 0.88rem;
-  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   z-index: 40;
   white-space: nowrap;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 28px);
+  box-shadow: 0 6px 20px rgba(24, 34, 27, 0.22);
+}
+.toast:not(:has(.toast-action:not([hidden]))) {
+  pointer-events: none;
+  padding: 9px 18px;
+}
+.toast[hidden] { display: none !important; }
+#toastMsg {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.toast[hidden] { display: none; }
+.toast-action {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.16);
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.toast-action:hover { background: rgba(255, 254, 249, 0.28); }
 
 /* Help dialog */
 dialog {
@@ -609,11 +641,19 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
+  .stage-pane { gap: 8px; }
+  .side-pane { gap: 8px; }
   .canvas-wrap {
-    min-height: clamp(270px, 44dvh, 420px);
+    min-height: clamp(200px, 33dvh, 300px);
   }
+  .panel-block {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .swatch-row { gap: 6px; }
+  .paint-actions { gap: 6px; }
   .net-grid {
     display: flex;
     overflow-x: auto;
@@ -623,21 +663,44 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     -webkit-overflow-scrolling: touch;
   }
   .net-card {
-    flex: 0 0 82px;
-    min-height: 76px;
+    flex: 0 0 80px;
+    min-height: 74px;
   }
   .end-btn {
-    padding: 4px 5px;
-    font-size: 0.74rem;
+    padding: 4px 6px;
+    font-size: 0.76rem;
   }
 }
 
-@media (max-width: 440px) {
-  .shell { gap: 9px; }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: nowrap; gap: 6px; }
+  .brand { flex-direction: column; gap: 0; }
+  .brand strong { font-size: 0.98rem; line-height: 1.2; }
+  .ver-group { font-size: 0.72rem; line-height: 1.2; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  #language {
+    min-width: 0;
+    max-width: 102px;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell { gap: 8px; }
   .fold-controls { padding: 6px 8px; gap: 6px; }
-  .end-btn { display: none; }
-  .net-title { font-size: 0.98rem; }
-  .panel-block { padding: 10px; }
+  .end-full { display: none; }
+  .end-short { display: inline; font-weight: 600; }
+  .end-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0.82rem;
+    background: var(--surface-muted);
+    color: var(--ink);
+  }
+  .fold-pct { min-width: 2.6rem; font-size: 0.86rem; }
+  .net-title { font-size: 0.96rem; }
   .swatch-btn { width: 44px; height: 44px; }
   .tab-btn { font-size: 0.74rem; padding: 4px 3px; }
 }
@@ -652,7 +715,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     <header class="topbar">
       <div class="brand">
         <strong id="appTitle" data-text="appTitle">Net Fold Workshop</strong>
-        <span class="ver-group" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+        <span class="ver-group" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -684,7 +747,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
         <div class="canvas-wrap">
           <canvas id="foldCanvas" aria-label="Interactive 2D and 3D net model"></canvas>
-          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view">
+          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view" hidden>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
               <polyline points="3 3 3 8 8 8"/>
@@ -707,9 +770,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
             </svg>
           </button>
           <div class="slider-group">
-            <button id="btnFlat" type="button" class="end-btn" data-text="flat2d">2D Flat</button>
+            <button id="btnFlat" type="button" class="end-btn"><span class="end-full" data-text="flat2d">2D Flat</span><span class="end-short" aria-hidden="true" dir="ltr">2D</span></button>
             <input id="foldSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Fold progress">
-            <button id="btnSolid" type="button" class="end-btn" data-text="solid3d">3D Closed</button>
+            <button id="btnSolid" type="button" class="end-btn"><span class="end-full" data-text="solid3d">3D Closed</span><span class="end-short" aria-hidden="true" dir="ltr">3D</span></button>
           </div>
           <output id="foldPct" class="fold-pct" for="foldSlider" dir="ltr">0%</output>
         </div>
@@ -736,7 +799,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
           </div>
           <div class="paint-actions">
             <button id="revealOppBtn" type="button" class="text-chip" data-text="revealOpposites">Show opposites</button>
-            <button id="clearColorBtn" type="button" class="text-chip" data-text="clearColors">Clear colors</button>
+            <button id="clearColorBtn" type="button" class="text-chip clear-chip" data-text="clearColors">Clear colors</button>
           </div>
         </div>
 
@@ -763,7 +826,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" class="toast-action" hidden></button>
+  </div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
@@ -824,7 +890,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -883,6 +949,9 @@ const messages = {
     "colorAmber": "Amber",
     "eraser": "Eraser",
     "clearColors": "Clear colors",
+    "colorsCleared": "Colors cleared",
+    "undo": "Undo",
+    "colorsRestored": "Colors restored",
     "revealOpposites": "Show opposites",
     "showNumbers": "Face numbers",
     "showTabs": "Glue tabs",
@@ -979,6 +1048,9 @@ const messages = {
     "colorAmber": "琥珀黃",
     "eraser": "橡皮擦",
     "clearColors": "清除顏色",
+    "colorsCleared": "已清除塗色",
+    "undo": "復原",
+    "colorsRestored": "已復原塗色",
     "revealOpposites": "顯示對面",
     "showNumbers": "面編號",
     "showTabs": "黏貼邊預覽",
@@ -1075,6 +1147,9 @@ const messages = {
     "colorAmber": "琥珀黄",
     "eraser": "橡皮擦",
     "clearColors": "清除颜色",
+    "colorsCleared": "已清除涂色",
+    "undo": "撤销",
+    "colorsRestored": "已恢复涂色",
     "revealOpposites": "显示对面",
     "showNumbers": "面编号",
     "showTabs": "粘贴边预览",
@@ -1171,6 +1246,9 @@ const messages = {
     "colorAmber": "琥珀",
     "eraser": "消しゴム",
     "clearColors": "色を消す",
+    "colorsCleared": "色をクリアしました",
+    "undo": "元に戻す",
+    "colorsRestored": "色を元に戻しました",
     "revealOpposites": "対面を表示",
     "showNumbers": "面番号",
     "showTabs": "のりしろ",
@@ -1267,6 +1345,9 @@ const messages = {
     "colorAmber": "호박색",
     "eraser": "지우개",
     "clearColors": "색상 지우기",
+    "colorsCleared": "색상을 지웠습니다",
+    "undo": "실행 취소",
+    "colorsRestored": "색상을 복원했습니다",
     "revealOpposites": "마주보는 면 보기",
     "showNumbers": "면 번호",
     "showTabs": "풀칠 면",
@@ -1363,6 +1444,9 @@ const messages = {
     "colorAmber": "Ámbar",
     "eraser": "Borrador",
     "clearColors": "Quitar colores",
+    "colorsCleared": "Colores borrados",
+    "undo": "Deshacer",
+    "colorsRestored": "Colores restaurados",
     "revealOpposites": "Ver opuestas",
     "showNumbers": "Números",
     "showTabs": "Pestañas",
@@ -1459,6 +1543,9 @@ const messages = {
     "colorAmber": "Âmbar",
     "eraser": "Borracha",
     "clearColors": "Limpar cores",
+    "colorsCleared": "Cores limpas",
+    "undo": "Desfazer",
+    "colorsRestored": "Cores restauradas",
     "revealOpposites": "Ver opostas",
     "showNumbers": "Números",
     "showTabs": "Abas",
@@ -1555,6 +1642,9 @@ const messages = {
     "colorAmber": "Ambre",
     "eraser": "Gomme",
     "clearColors": "Effacer",
+    "colorsCleared": "Couleurs effacées",
+    "undo": "Annuler",
+    "colorsRestored": "Couleurs restaurées",
     "revealOpposites": "Voir opposées",
     "showNumbers": "Numéros",
     "showTabs": "Languettes",
@@ -1651,6 +1741,9 @@ const messages = {
     "colorAmber": "Bernstein",
     "eraser": "Radierer",
     "clearColors": "Farben löschen",
+    "colorsCleared": "Farben gelöscht",
+    "undo": "Rückgängig",
+    "colorsRestored": "Farben wiederhergestellt",
     "revealOpposites": "Gegenüber zeigen",
     "showNumbers": "Nummern",
     "showTabs": "Klebelaschen",
@@ -1747,6 +1840,9 @@ const messages = {
     "colorAmber": "Ambra",
     "eraser": "Gomma",
     "clearColors": "Cancella",
+    "colorsCleared": "Colori cancellati",
+    "undo": "Annulla",
+    "colorsRestored": "Colori ripristinati",
     "revealOpposites": "Mostra opposte",
     "showNumbers": "Numeri",
     "showTabs": "Linguette",
@@ -1843,6 +1939,9 @@ const messages = {
     "colorAmber": "Янтарь",
     "eraser": "Ластик",
     "clearColors": "Очистить",
+    "colorsCleared": "Цвета очищены",
+    "undo": "Отменить",
+    "colorsRestored": "Цвета восстановлены",
     "revealOpposites": "Показать пары",
     "showNumbers": "Номера",
     "showTabs": "Клапаны",
@@ -1939,6 +2038,9 @@ const messages = {
     "colorAmber": "Kehribar",
     "eraser": "Silgi",
     "clearColors": "Temizle",
+    "colorsCleared": "Renkler temizlendi",
+    "undo": "Geri al",
+    "colorsRestored": "Renkler geri yüklendi",
     "revealOpposites": "Karşıtları göster",
     "showNumbers": "Sayılar",
     "showTabs": "Kulakçıklar",
@@ -2035,6 +2137,9 @@ const messages = {
     "colorAmber": "كهرماني",
     "eraser": "ممحاة",
     "clearColors": "مسح الألوان",
+    "colorsCleared": "تم مسح الألوان",
+    "undo": "تراجع",
+    "colorsRestored": "تمت استعادة الألوان",
     "revealOpposites": "إظهار المتقابلة",
     "showNumbers": "الأرقام",
     "showTabs": "ألسنة اللصق",
@@ -2131,6 +2236,9 @@ const messages = {
     "colorAmber": "अंबर",
     "eraser": "रबर",
     "clearColors": "रंग हटाएँ",
+    "colorsCleared": "रंग साफ़ किए गए",
+    "undo": "पूर्ववत करें",
+    "colorsRestored": "रंग पुनर्स्थापित किए गए",
     "revealOpposites": "विपरीत दिखाएँ",
     "showNumbers": "संख्या",
     "showTabs": "गोंद पट्टी",
@@ -2227,6 +2335,9 @@ const messages = {
     "colorAmber": "অ্যাম্বার",
     "eraser": "ইরেজার",
     "clearColors": "রঙ মুছুন",
+    "colorsCleared": "রং মুছে ফেলা হয়েছে",
+    "undo": "পূর্বাবস্থায় ফেরান",
+    "colorsRestored": "রং পুনরুদ্ধার করা হয়েছে",
     "revealOpposites": "বিপরীত দেখান",
     "showNumbers": "সংখ্যা",
     "showTabs": "আঠার প্রান্ত",
@@ -2323,6 +2434,9 @@ const messages = {
     "colorAmber": "Amber",
     "eraser": "Penghapus",
     "clearColors": "Hapus warna",
+    "colorsCleared": "Warna dihapus",
+    "undo": "Urungkan",
+    "colorsRestored": "Warna dipulihkan",
     "revealOpposites": "Lihat pasangan",
     "showNumbers": "Nomor",
     "showTabs": "Lidah lem",
@@ -2419,6 +2533,9 @@ const messages = {
     "colorAmber": "Hổ phách",
     "eraser": "Tẩy",
     "clearColors": "Xóa màu",
+    "colorsCleared": "Đã xóa màu",
+    "undo": "Hoàn tác",
+    "colorsRestored": "Đã khôi phục màu",
     "revealOpposites": "Hiện mặt đối",
     "showNumbers": "Số mặt",
     "showTabs": "Mép dán",
@@ -2515,6 +2632,9 @@ const messages = {
     "colorAmber": "อำพัน",
     "eraser": "ยางลบ",
     "clearColors": "ล้างสี",
+    "colorsCleared": "ล้างสีแล้ว",
+    "undo": "เลิกทำ",
+    "colorsRestored": "กู้คืนสีแล้ว",
     "revealOpposites": "แสดงคู่ตรงข้าม",
     "showNumbers": "เลขหน้า",
     "showTabs": "ลิ้นทากาว",
@@ -3313,6 +3433,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const faceColors = options.faceColors || [];
     const palette = options.palette || ['#4a6fa5', '#c26d4a', '#4c7c63', '#c79a3b'];
     const showNumbers = options.showNumbers !== false;
+    const showTabs = options.showTabs !== false;
     const title = options.title || `Net Fold — ${net.code}`;
     const subtitle = options.subtitle || (net.valid ? 'A4 Cut & Fold Template' : 'Overlap Test Template (Invalid Net)');
     const legendCut = options.legendCut || 'Cut';
@@ -3320,7 +3441,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const legendGlue = options.legendGlue || 'Glue tab';
     const warningNote = options.warningNote || 'Note: This net overlaps when folded and cannot close cleanly.';
 
-    const pb = net.printBounds2D;
+    const pb = showTabs ? net.printBounds2D : net.bounds2D;
     // Choose orientation automatically to maximize scale on A4
     const landscape = pb.width > pb.height * 1.15;
     const pageW = (landscape ? 297 : 210) * MM_TO_PT;
@@ -3343,6 +3464,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const tx = x => originX + x * scalePt;
     const ty = y => originY + y * scalePt;
 
+    const unitMm = Math.round(scalePt / MM_TO_PT);
+    const barPt = unitMm * MM_TO_PT;
+    const barX = pageW - margin - barPt;
+    const legendStartX = margin + (showTabs ? 78 : 56);
+    const legendMaxW = Math.max(100, barX - legendStartX - 12);
+    const legendLine = showTabs
+      ? `${legendCut}   ·   ${legendFold}   ·   ${legendGlue}`
+      : `${legendCut}   ·   ${legendFold}`;
+
     const ops = [];
     // White page background (clean for printers)
     ops.push('1 1 1 rg');
@@ -3350,9 +3480,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     // Header banner (high-res canvas image in browser, pure ASCII text fallback in Node)
     const headerBanner = options.useBanner === false ? null : renderHeaderImage(title, subtitle, availW);
-    const legendBanner = options.useBanner === false ? null : renderLegendImage(
-      `${legendCut}   ·   ${legendFold}   ·   ${legendGlue}`, availW * 0.65
-    );
+    const legendBanner = options.useBanner === false ? null : renderLegendImage(legendLine, legendMaxW);
 
     const images = [];
     if (headerBanner) {
@@ -3371,7 +3499,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
 
     // 1. Glue tabs (drawn first beneath face borders so cut lines stay razor sharp)
-    if (net.glueTabs && net.glueTabs.length) {
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
       for (const tab of net.glueTabs) {
         const q = tab.quad.map(p => [tx(p[0]), ty(p[1])]);
         // Soft warm gray tint
@@ -3425,7 +3553,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     for (const h of net.foldEdges) {
       ops.push(`${fmt(tx(h.a2D[0]))} ${fmt(ty(h.a2D[1]))} m ${fmt(tx(h.b2D[0]))} ${fmt(ty(h.b2D[1]))} l S`);
     }
-    if (net.glueTabs && net.glueTabs.length) {
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
       ops.push('0.40 0.44 0.40 RG 0.7 w [3 2.5] 0 d');
       for (const tab of net.glueTabs) {
         ops.push(`${fmt(tx(tab.a2D[0]))} ${fmt(ty(tab.a2D[1]))} m ${fmt(tx(tab.b2D[0]))} ${fmt(ty(tab.b2D[1]))} l S`);
@@ -3468,32 +3596,37 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     ops.push(`${fmt(margin)} ${fmt(swY)} m ${fmt(margin + 20)} ${fmt(swY)} l S`);
     ops.push('0.28 0.39 0.33 RG 0.85 w [3.5 2.5] 0 d');
     ops.push(`${fmt(margin + 28)} ${fmt(swY)} m ${fmt(margin + 48)} ${fmt(swY)} l S`);
-    ops.push('[] 0 d 0.90 0.89 0.86 rg');
-    ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re f`);
-    ops.push('0.35 0.38 0.36 RG 0.5 w');
-    ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re S`);
+    if (showTabs) {
+      ops.push('[] 0 d 0.90 0.89 0.86 rg');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re f`);
+      ops.push('0.35 0.38 0.36 RG 0.5 w');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re S`);
+    } else {
+      ops.push('[] 0 d');
+    }
 
     if (legendBanner) {
       images.push({ name: 'Im2', ...legendBanner });
       ops.push('q');
-      ops.push(`${fmt(legendBanner.widthPt)} 0 0 ${fmt(legendBanner.heightPt)} ${fmt(margin + 78)} ${fmt(swY - legendBanner.heightPt / 2)} cm`);
+      ops.push(`${fmt(legendBanner.widthPt)} 0 0 ${fmt(legendBanner.heightPt)} ${fmt(legendStartX)} ${fmt(swY - legendBanner.heightPt / 2)} cm`);
       ops.push('/Im2 Do');
       ops.push('Q');
     } else {
+      const asciiLegend = showTabs ? `${legendCut} | ${legendFold} | ${legendGlue}` : `${legendCut} | ${legendFold}`;
       ops.push('BT /F1 8 Tf 0.30 0.35 0.31 rg');
-      ops.push(`${fmt(margin + 78)} ${fmt(swY - 3)} Td (${escapePdfText(`${legendCut} | ${legendFold} | ${legendGlue}`)}) Tj ET`);
+      ops.push(`${fmt(legendStartX)} ${fmt(swY - 3)} Td (${escapePdfText(asciiLegend)}) Tj ET`);
     }
 
     // Physical scale bar (shows exact length of 1 net unit in mm)
-    const unitMm = Math.round(scalePt / MM_TO_PT);
-    const barPt = unitMm * MM_TO_PT;
-    const barX = pageW - margin - barPt;
     ops.push('0.22 0.27 0.23 RG 0.9 w');
     ops.push(`${fmt(barX)} ${fmt(swY)} m ${fmt(barX + barPt)} ${fmt(swY)} l S`);
     ops.push(`${fmt(barX)} ${fmt(swY - 3.5)} m ${fmt(barX)} ${fmt(swY + 3.5)} l S`);
     ops.push(`${fmt(barX + barPt)} ${fmt(swY - 3.5)} m ${fmt(barX + barPt)} ${fmt(swY + 3.5)} l S`);
+    const scaleText = `1 unit = ${unitMm} mm  |  net-fold ${escapePdfText(options.version || '')} by TaiOne`;
+    const estScaleTextW = scaleText.length * 4.15;
+    const scaleTextX = Math.max(margin + 190, Math.min(barX, pageW - margin - estScaleTextW));
     ops.push('BT /F1 7.5 Tf 0.32 0.37 0.33 rg');
-    ops.push(`${fmt(barX)} ${fmt(fy - 3)} Td (1 unit = ${unitMm} mm  |  net-fold ${escapePdfText(options.version || '')} by TaiOne) Tj ET`);
+    ops.push(`${fmt(scaleTextX)} ${fmt(fy - 3)} Td (${scaleText}) Tj ET`);
 
     if (!net.valid) {
       ops.push('BT /F1 8 Tf 0.65 0.22 0.18 rg');
@@ -3669,6 +3802,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   let lastFrameTime = 0;
   let lastClosedSoundKey = '';
   let toastTimer = 0;
+  let toastActionHandler = null;
   let dragInfo = null;
   let projectedFacesCache = [];
 
@@ -3836,12 +3970,47 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   };
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-  function showToast(msg) {
+  function hideToast() {
     const node = el('toast');
-    node.textContent = msg;
-    node.hidden = false;
+    if (!node) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { node.hidden = true; }, 1800);
+    toastActionHandler = null;
+    try { if (node.matches(':popover-open') && node.hidePopover) node.hidePopover(); } catch {}
+    node.hidden = true;
+    const act = el('toastAction');
+    if (act) act.hidden = true;
+  }
+
+  function showToast(msg, actionLabel, onAction) {
+    const node = el('toast');
+    const msgNode = el('toastMsg');
+    const actNode = el('toastAction');
+    if (!node || !msgNode) return;
+    msgNode.textContent = msg;
+    if (actNode && actionLabel && typeof onAction === 'function') {
+      toastActionHandler = onAction;
+      actNode.textContent = actionLabel;
+      actNode.hidden = false;
+    } else if (actNode) {
+      toastActionHandler = null;
+      actNode.hidden = true;
+    }
+    node.hidden = false;
+    try { if (node.showPopover && !node.matches(':popover-open')) node.showPopover(); } catch {}
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, toastActionHandler ? 4200 : 1800);
+  }
+
+  el('toastAction').onclick = () => {
+    const fn = toastActionHandler;
+    hideToast();
+    if (typeof fn === 'function') fn();
+  };
+
+  function isViewModified() {
+    const zoomChanged = Math.abs(state.zoom - 1) > 0.01;
+    const angleChanged = state.fold > 0 && (Math.abs(state.yaw - DEFAULT_YAW) > 0.01 || Math.abs(state.pitch - DEFAULT_PITCH) > 0.01);
+    return zoomChanged || angleChanged;
   }
 
   // --- Helpers for active net & face colors ---
@@ -3869,10 +4038,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('foldSlider').value = String(Math.round(state.fold));
     el('foldPct').textContent = Math.round(state.fold) + '%';
 
-    // Update play / pause icons
+    // Update play / pause icons & reset-view visibility
     el('playIcon').hidden = isAnimating;
     el('pauseIcon').hidden = !isAnimating;
     el('playBtn').setAttribute('aria-label', isAnimating ? t('pauseFold') : t('playFold'));
+    el('resetViewBtn').hidden = !isViewModified();
+    el('revealOppBtn').disabled = !net.valid || !net.oppositePairs.length;
 
     // Update swatch active ring
     for (let i = 0; i < 4; i++) {
@@ -4145,6 +4316,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     // Sort faces back-to-front by centroid depth
     const lightDir = ENGINE.vNorm([0.38, 0.52, 0.76]);
     const overlapSet = (foldT >= 0.68 && !net.valid) ? net.analysisFull.overlappingFaceIds : new Set();
+    const freeEdgeKeys = new Set(net.freeEdges.map(e => `${e.faceId}:${e.edgeIdx}`));
+
+    // Identify adjacent same-color conflicts on valid nets for direct canvas feedback
+    const conflictFaceIds = new Set();
+    if (net.valid && net.oppositePairs.length) {
+      for (let i = 0; i < faceColors.length; i++) {
+        if (faceColors[i] < 0) continue;
+        for (let j = i + 1; j < faceColors.length; j++) {
+          if (faceColors[j] === faceColors[i] && net.oppositeOf.get(i) !== j) {
+            conflictFaceIds.add(i);
+            conflictFaceIds.add(j);
+          }
+        }
+      }
+    }
 
     const drawList = net.faces.map(face => {
       const v3 = verts3D[face.id];
@@ -4210,30 +4396,34 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         ctx.closePath();
       }
 
-      // Face outline (crisp paper ink)
-      ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
-      ctx.lineWidth = isOverlap ? 2.1 : 1.5;
+      // Face outline: separate free cut edges (solid) from hinge fold creases (dashed) when unfolded/folding
       ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      // Subtle dashed inner fold edge markers on hinged edges while flat or half-folded
-      if (foldT < 0.95) {
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = '#5f7e6c';
-        ctx.lineWidth = 1.25;
-        const hEdge = net.parentOf.get(face.id);
-        if (hEdge) {
-          const idxA = face.verts2D.findIndex(v => Math.hypot(v[0] - hEdge.a2D[0], v[1] - hEdge.a2D[1]) < 1e-4);
-          const idxB = face.verts2D.findIndex(v => Math.hypot(v[0] - hEdge.b2D[0], v[1] - hEdge.b2D[1]) < 1e-4);
-          if (idxA >= 0 && idxB >= 0) {
-            ctx.beginPath();
-            ctx.moveTo(proj[idxA].x, proj[idxA].y);
-            ctx.lineTo(proj[idxB].x, proj[idxB].y);
-            ctx.stroke();
+      ctx.lineCap = 'round';
+      if (foldT >= 0.95) {
+        ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+        ctx.lineWidth = isOverlap ? 2.1 : 1.5;
+        ctx.stroke();
+      } else {
+        const nVerts = proj.length;
+        for (let ei = 0; ei < nVerts; ei++) {
+          const pA = proj[ei];
+          const pB = proj[(ei + 1) % nVerts];
+          const isFree = freeEdgeKeys.has(`${face.id}:${ei}`);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          if (isFree) {
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+            ctx.lineWidth = isOverlap ? 2.1 : 1.6;
+          } else {
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#4a6b58';
+            ctx.lineWidth = 1.45;
           }
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       // Centered face number
@@ -4246,14 +4436,28 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         ctx.fillText(face.label, pcx, pcy + 0.5);
       }
 
-      // Subtle opposite-pair ring dot if user painted matching opposite faces correctly
+      // Subtle opposite-pair dot (matched) or adjacent-conflict warning mark on the face
       if (net.valid && colorIdx >= 0) {
-        const opp = net.oppositeOf.get(face.id);
-        if (opp !== undefined && faceColors[opp] === colorIdx) {
+        const markY = pcy + Math.max(15, baseScale * 0.25);
+        if (conflictFaceIds.has(face.id)) {
+          ctx.save();
+          ctx.strokeStyle = '#b24336';
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(pcx, pcy + Math.max(15, baseScale * 0.25), 3.3, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE[colorIdx];
-          ctx.fill();
+          ctx.moveTo(pcx - 3.6, markY - 3.6);
+          ctx.lineTo(pcx + 3.6, markY + 3.6);
+          ctx.moveTo(pcx + 3.6, markY - 3.6);
+          ctx.lineTo(pcx - 3.6, markY + 3.6);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const opp = net.oppositeOf.get(face.id);
+          if (opp !== undefined && faceColors[opp] === colorIdx) {
+            ctx.beginPath();
+            ctx.arc(pcx, markY, 3.3, 0, Math.PI * 2);
+            ctx.fillStyle = PALETTE[colorIdx];
+            ctx.fill();
+          }
         }
       }
     }
@@ -4282,9 +4486,20 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     if (total >= 6) {
       dragInfo.moved = true;
       // Gently nudge fold off 0 if user drags while flat so orbiting makes immediate visual sense
-      if (state.fold === 0) return;
+      let foldNudged = false;
+      if (state.fold === 0) {
+        stopAnimation(false);
+        state.fold = 12;
+        foldNudged = true;
+      }
       state.yaw += dx * 0.0085;
       state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch + dy * 0.0085));
+      if (foldNudged) {
+        saveState();
+        updateMetaUI();
+      } else {
+        el('resetViewBtn').hidden = !isViewModified();
+      }
       drawCanvas();
     }
   });
@@ -4337,6 +4552,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     ev.preventDefault();
     const factor = ev.deltaY > 0 ? 0.93 : 1.07;
     state.zoom = Math.max(0.65, Math.min(1.65, state.zoom * factor));
+    el('resetViewBtn').hidden = !isViewModified();
     drawCanvas();
   }, { passive: false });
 
@@ -4439,6 +4655,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     state.pitch = DEFAULT_PITCH;
     state.zoom = 1;
     sfxTap();
+    updateMetaUI();
     drawCanvas();
   };
 
@@ -4460,11 +4677,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   el('clearColorBtn').onclick = () => {
     const net = getNet();
+    const prev = getFaceColors(net).slice();
+    if (!prev.some(c => c >= 0)) return;
     state.colorsByNet[net.id] = new Array(net.faces.length).fill(-1);
     sfxTap();
     saveState();
     updateMetaUI();
     drawCanvas();
+    showToast(t('colorsCleared'), t('undo'), () => {
+      state.colorsByNet[net.id] = prev;
+      sfxPaint();
+      saveState();
+      updateMetaUI();
+      drawCanvas();
+      showToast(t('colorsRestored'));
+    });
   };
 
   el('revealOppBtn').onclick = () => {
@@ -4513,6 +4740,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         faceColors: colors,
         palette: PALETTE,
         showNumbers: state.showNumbers,
+        showTabs: state.showTabs,
         title: `${t('appTitle')} — ${net.code} ${t('netLabel_' + net.id)}`,
         subtitle: net.valid ? t('pdfSubtitleValid') : t('pdfSubtitleInvalid'),
         legendCut: t('legendCut'),

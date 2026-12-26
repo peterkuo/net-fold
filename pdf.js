@@ -133,6 +133,7 @@
     const faceColors = options.faceColors || [];
     const palette = options.palette || ['#4a6fa5', '#c26d4a', '#4c7c63', '#c79a3b'];
     const showNumbers = options.showNumbers !== false;
+    const showTabs = options.showTabs !== false;
     const title = options.title || `Net Fold — ${net.code}`;
     const subtitle = options.subtitle || (net.valid ? 'A4 Cut & Fold Template' : 'Overlap Test Template (Invalid Net)');
     const legendCut = options.legendCut || 'Cut';
@@ -140,7 +141,7 @@
     const legendGlue = options.legendGlue || 'Glue tab';
     const warningNote = options.warningNote || 'Note: This net overlaps when folded and cannot close cleanly.';
 
-    const pb = net.printBounds2D;
+    const pb = showTabs ? net.printBounds2D : net.bounds2D;
     // Choose orientation automatically to maximize scale on A4
     const landscape = pb.width > pb.height * 1.15;
     const pageW = (landscape ? 297 : 210) * MM_TO_PT;
@@ -163,6 +164,15 @@
     const tx = x => originX + x * scalePt;
     const ty = y => originY + y * scalePt;
 
+    const unitMm = Math.round(scalePt / MM_TO_PT);
+    const barPt = unitMm * MM_TO_PT;
+    const barX = pageW - margin - barPt;
+    const legendStartX = margin + (showTabs ? 78 : 56);
+    const legendMaxW = Math.max(100, barX - legendStartX - 12);
+    const legendLine = showTabs
+      ? `${legendCut}   ·   ${legendFold}   ·   ${legendGlue}`
+      : `${legendCut}   ·   ${legendFold}`;
+
     const ops = [];
     // White page background (clean for printers)
     ops.push('1 1 1 rg');
@@ -170,9 +180,7 @@
 
     // Header banner (high-res canvas image in browser, pure ASCII text fallback in Node)
     const headerBanner = options.useBanner === false ? null : renderHeaderImage(title, subtitle, availW);
-    const legendBanner = options.useBanner === false ? null : renderLegendImage(
-      `${legendCut}   ·   ${legendFold}   ·   ${legendGlue}`, availW * 0.65
-    );
+    const legendBanner = options.useBanner === false ? null : renderLegendImage(legendLine, legendMaxW);
 
     const images = [];
     if (headerBanner) {
@@ -191,7 +199,7 @@
     }
 
     // 1. Glue tabs (drawn first beneath face borders so cut lines stay razor sharp)
-    if (net.glueTabs && net.glueTabs.length) {
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
       for (const tab of net.glueTabs) {
         const q = tab.quad.map(p => [tx(p[0]), ty(p[1])]);
         // Soft warm gray tint
@@ -245,7 +253,7 @@
     for (const h of net.foldEdges) {
       ops.push(`${fmt(tx(h.a2D[0]))} ${fmt(ty(h.a2D[1]))} m ${fmt(tx(h.b2D[0]))} ${fmt(ty(h.b2D[1]))} l S`);
     }
-    if (net.glueTabs && net.glueTabs.length) {
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
       ops.push('0.40 0.44 0.40 RG 0.7 w [3 2.5] 0 d');
       for (const tab of net.glueTabs) {
         ops.push(`${fmt(tx(tab.a2D[0]))} ${fmt(ty(tab.a2D[1]))} m ${fmt(tx(tab.b2D[0]))} ${fmt(ty(tab.b2D[1]))} l S`);
@@ -288,32 +296,37 @@
     ops.push(`${fmt(margin)} ${fmt(swY)} m ${fmt(margin + 20)} ${fmt(swY)} l S`);
     ops.push('0.28 0.39 0.33 RG 0.85 w [3.5 2.5] 0 d');
     ops.push(`${fmt(margin + 28)} ${fmt(swY)} m ${fmt(margin + 48)} ${fmt(swY)} l S`);
-    ops.push('[] 0 d 0.90 0.89 0.86 rg');
-    ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re f`);
-    ops.push('0.35 0.38 0.36 RG 0.5 w');
-    ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re S`);
+    if (showTabs) {
+      ops.push('[] 0 d 0.90 0.89 0.86 rg');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re f`);
+      ops.push('0.35 0.38 0.36 RG 0.5 w');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re S`);
+    } else {
+      ops.push('[] 0 d');
+    }
 
     if (legendBanner) {
       images.push({ name: 'Im2', ...legendBanner });
       ops.push('q');
-      ops.push(`${fmt(legendBanner.widthPt)} 0 0 ${fmt(legendBanner.heightPt)} ${fmt(margin + 78)} ${fmt(swY - legendBanner.heightPt / 2)} cm`);
+      ops.push(`${fmt(legendBanner.widthPt)} 0 0 ${fmt(legendBanner.heightPt)} ${fmt(legendStartX)} ${fmt(swY - legendBanner.heightPt / 2)} cm`);
       ops.push('/Im2 Do');
       ops.push('Q');
     } else {
+      const asciiLegend = showTabs ? `${legendCut} | ${legendFold} | ${legendGlue}` : `${legendCut} | ${legendFold}`;
       ops.push('BT /F1 8 Tf 0.30 0.35 0.31 rg');
-      ops.push(`${fmt(margin + 78)} ${fmt(swY - 3)} Td (${escapePdfText(`${legendCut} | ${legendFold} | ${legendGlue}`)}) Tj ET`);
+      ops.push(`${fmt(legendStartX)} ${fmt(swY - 3)} Td (${escapePdfText(asciiLegend)}) Tj ET`);
     }
 
     // Physical scale bar (shows exact length of 1 net unit in mm)
-    const unitMm = Math.round(scalePt / MM_TO_PT);
-    const barPt = unitMm * MM_TO_PT;
-    const barX = pageW - margin - barPt;
     ops.push('0.22 0.27 0.23 RG 0.9 w');
     ops.push(`${fmt(barX)} ${fmt(swY)} m ${fmt(barX + barPt)} ${fmt(swY)} l S`);
     ops.push(`${fmt(barX)} ${fmt(swY - 3.5)} m ${fmt(barX)} ${fmt(swY + 3.5)} l S`);
     ops.push(`${fmt(barX + barPt)} ${fmt(swY - 3.5)} m ${fmt(barX + barPt)} ${fmt(swY + 3.5)} l S`);
+    const scaleText = `1 unit = ${unitMm} mm  |  net-fold ${escapePdfText(options.version || '')} by TaiOne`;
+    const estScaleTextW = scaleText.length * 4.15;
+    const scaleTextX = Math.max(margin + 190, Math.min(barX, pageW - margin - estScaleTextW));
     ops.push('BT /F1 7.5 Tf 0.32 0.37 0.33 rg');
-    ops.push(`${fmt(barX)} ${fmt(fy - 3)} Td (1 unit = ${unitMm} mm  |  net-fold ${escapePdfText(options.version || '')} by TaiOne) Tj ET`);
+    ops.push(`${fmt(scaleTextX)} ${fmt(fy - 3)} Td (${scaleText}) Tj ET`);
 
     if (!net.valid) {
       ops.push('BT /F1 8 Tf 0.65 0.22 0.18 rg');
