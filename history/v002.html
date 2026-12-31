@@ -1,0 +1,4856 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Explore all 11 valid cube nets, 4 overlap traps, cuboid &amp; triangular prism with live 2D-to-3D folding, opposite-face coloring, and instant offline A4 printable PDF export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Net Fold Workshop">
+  <meta property="og:description" content="All 11 cube nets, overlap traps, cuboid &amp; prism with live 2D↔3D folding and pure-JS A4 printable PDF templates. 100% offline.">
+  <title>Net Fold Workshop</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-muted: #eceae0;
+  --ink: #263229;
+  --ink-soft: #546158;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --warn: #b24336;
+  --warn-bg: #f8ebe8;
+  --ok-bg: #e8f0eb;
+  --line: #d9d6ca;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+
+.shell {
+  width: min(100%, 76rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - 18px);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.brand strong {
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.ver-group {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  white-space: nowrap;
+}
+.byline { opacity: 0.82; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface-muted);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+button:hover, select:hover, #offline:hover { background: #e3e0d3; }
+button:active, #offline:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  padding-inline: 10px;
+  font-size: 0.94rem;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.icon-btn {
+  padding: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.help-btn { font-weight: 650; font-size: 1.05rem; }
+
+/* Error escape banner */
+.error-banner {
+  background: var(--warn-bg);
+  border: 1px solid #d9a8a2;
+  color: var(--warn);
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.error-banner[hidden] { display: none; }
+
+/* Main workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.9fr);
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.stage-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+}
+.net-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.net-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.net-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.badge.valid { background: var(--ok-bg); color: var(--accent); border: 1px solid #bfd2c5; }
+.badge.invalid { background: var(--warn-bg); color: var(--warn); border: 1px solid #dfb6b0; }
+
+/* Canvas stage (clean architectural paper surface) */
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: clamp(290px, 50dvh, 520px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#foldCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#foldCanvas:active { cursor: grabbing; }
+
+.canvas-corner-btn {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: rgba(255, 254, 249, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.status-pill {
+  position: absolute;
+  bottom: 10px;
+  inset-inline: 10px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(245, 243, 236, 0.92);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+  text-align: center;
+}
+.status-pill.is-error {
+  background: rgba(248, 235, 232, 0.96);
+  border-color: #d9a8a2;
+  color: var(--warn);
+}
+.status-pill.is-ok {
+  background: rgba(232, 240, 235, 0.96);
+  border-color: #b7cdbe;
+  color: var(--accent);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  flex-shrink: 0;
+}
+.status-pill.is-error .status-dot { background: var(--warn); }
+.status-pill.is-ok .status-dot { background: var(--accent); }
+
+/* Fold slider controls */
+.fold-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+.play-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  flex-shrink: 0;
+}
+.play-btn:hover { background: #1a231c; }
+.slider-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.end-btn {
+  min-width: auto;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.end-btn:hover { background: var(--surface-muted); color: var(--ink); }
+.end-short { display: none; }
+#foldSlider {
+  flex: 1;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.fold-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 0.96rem;
+  min-width: 3.1rem;
+  text-align: end;
+  flex-shrink: 0;
+}
+
+/* Right side panel */
+.side-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panel-block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.block-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pair-status {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+.pair-status.ok { color: var(--accent); font-weight: 600; }
+.pair-status.warn { color: var(--warn); font-weight: 600; }
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paint-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.paint-actions .text-chip {
+  flex: 1;
+}
+.swatch-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--sw, var(--surface-muted));
+  border: 2px solid transparent;
+  flex-shrink: 0;
+}
+.swatch-btn:hover { filter: brightness(0.94); background: var(--sw, var(--surface-muted)); }
+.swatch-btn.active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+.eraser-btn {
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.eraser-btn.active {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+.text-chip {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  background: var(--surface-muted);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.clear-chip {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+.clear-chip:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+/* Library tabs & thumbnail grid */
+.library-block { flex: 1; min-height: 0; }
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-muted);
+  padding: 4px;
+  border-radius: 12px;
+}
+.tab-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: transparent;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(38, 50, 41, 0.08);
+}
+
+.net-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  align-content: start;
+  padding: 2px;
+}
+.net-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 80px;
+  padding: 7px 5px 6px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  text-align: center;
+}
+.net-card:hover { background: #efede3; }
+.net-card.selected {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.net-card.is-decoy.selected {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
+}
+.net-card svg { width: 64px; height: 42px; display: block; }
+.net-card .card-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  line-height: 1.15;
+}
+.net-card.selected .card-code { color: var(--accent); font-weight: 650; }
+.net-card.is-decoy.selected .card-code { color: var(--warn); }
+
+.action-block { padding: 10px 12px; }
+.primary-btn {
+  width: 100%;
+  min-height: 48px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 0.96rem;
+  border-radius: 12px;
+}
+.primary-btn:hover { background: #2c4b3d; }
+
+/* Toast (Top Layer popover with safe fallback) */
+.toast {
+  position: fixed;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  border: 0;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 40;
+  white-space: nowrap;
+  max-width: calc(100vw - 28px);
+  box-shadow: 0 6px 20px rgba(24, 34, 27, 0.22);
+}
+.toast:not(:has(.toast-action:not([hidden]))) {
+  pointer-events: none;
+  padding: 9px 18px;
+}
+.toast[hidden] { display: none !important; }
+#toastMsg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast-action {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 254, 249, 0.16);
+  color: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.toast-action:hover { background: rgba(255, 254, 249, 0.28); }
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(38, 45, 41, 0.35); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 14px 0 4px; font-size: 0.95rem; }
+dialog p { margin: 6px 0; font-size: 0.92rem; line-height: 1.55; }
+.help-section { margin-bottom: 12px; }
+.prefs-section {
+  border-block: 1px solid var(--line);
+  padding-block: 8px 12px;
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.pref-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+#offline {
+  display: flex;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+#update[hidden] { display: none; }
+#update { width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-muted); overflow-wrap: anywhere; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; color: var(--ink-soft); }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 0.85rem; font-size: 0.88rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+footer summary { color: var(--accent); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-muted); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+/* Responsive layout for tablets & phones */
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .stage-pane { gap: 8px; }
+  .side-pane { gap: 8px; }
+  .canvas-wrap {
+    min-height: clamp(200px, 33dvh, 300px);
+  }
+  .panel-block {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .swatch-row { gap: 6px; }
+  .paint-actions { gap: 6px; }
+  .net-grid {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .net-card {
+    flex: 0 0 80px;
+    min-height: 74px;
+  }
+  .end-btn {
+    padding: 4px 6px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar { flex-wrap: nowrap; gap: 6px; }
+  .brand { flex-direction: column; gap: 0; }
+  .brand strong { font-size: 0.98rem; line-height: 1.2; }
+  .ver-group { font-size: 0.72rem; line-height: 1.2; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  #language {
+    min-width: 0;
+    max-width: 102px;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell { gap: 8px; }
+  .fold-controls { padding: 6px 8px; gap: 6px; }
+  .end-full { display: none; }
+  .end-short { display: inline; font-weight: 600; }
+  .end-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0.82rem;
+    background: var(--surface-muted);
+    color: var(--ink);
+  }
+  .fold-pct { min-width: 2.6rem; font-size: 0.86rem; }
+  .net-title { font-size: 0.96rem; }
+  .swatch-btn { width: 44px; height: 44px; }
+  .tab-btn { font-size: 0.74rem; padding: 4px 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">Net Fold Workshop</strong>
+        <span class="ver-group" dir="ltr"><span id="version">v002 · Beta</span> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share link" title="Share link">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText">Unexpected error occurred.</span>
+      <button id="errorReset" type="button">Reload</button>
+    </div>
+
+    <main class="workspace">
+      <section class="stage-pane" aria-label="Interactive 2D to 3D workspace">
+        <div class="stage-meta">
+          <div class="net-heading">
+            <span id="netCode" class="net-code" dir="ltr">C01</span>
+            <h1 id="netTitle" class="net-title">Cross (1-4-1)</h1>
+          </div>
+          <span id="netBadge" class="badge valid">Valid</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="foldCanvas" aria-label="Interactive 2D and 3D net model"></canvas>
+          <button id="resetViewBtn" type="button" class="canvas-corner-btn" aria-label="Reset view" title="Reset view" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+            </svg>
+          </button>
+          <div id="statusBar" class="status-pill" role="status" aria-live="polite">
+            <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">Drag slider to fold 2D → 3D · Tap faces to paint</span>
+          </div>
+        </div>
+
+        <div class="fold-controls">
+          <button id="playBtn" type="button" class="play-btn" aria-label="Play fold animation">
+            <svg id="playIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <polygon points="7,5 19,12 7,19"/>
+            </svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="5" width="4.5" height="14" rx="1"/>
+              <rect x="13.5" y="5" width="4.5" height="14" rx="1"/>
+            </svg>
+          </button>
+          <div class="slider-group">
+            <button id="btnFlat" type="button" class="end-btn"><span class="end-full" data-text="flat2d">2D Flat</span><span class="end-short" aria-hidden="true" dir="ltr">2D</span></button>
+            <input id="foldSlider" type="range" min="0" max="100" step="1" value="0" aria-label="Fold progress">
+            <button id="btnSolid" type="button" class="end-btn"><span class="end-full" data-text="solid3d">3D Closed</span><span class="end-short" aria-hidden="true" dir="ltr">3D</span></button>
+          </div>
+          <output id="foldPct" class="fold-pct" for="foldSlider" dir="ltr">0%</output>
+        </div>
+      </section>
+
+      <aside class="side-pane">
+        <div class="panel-block paint-block">
+          <div class="block-head">
+            <span class="block-title" data-text="paintLabel">Mark opposite faces</span>
+            <span id="pairStatus" class="pair-status" dir="ltr"></span>
+          </div>
+          <div class="swatch-row">
+            <button id="swatch0" type="button" class="swatch-btn active" data-color="0" aria-label="Blue" style="--sw:#4a6fa5"></button>
+            <button id="swatch1" type="button" class="swatch-btn" data-color="1" aria-label="Clay" style="--sw:#c26d4a"></button>
+            <button id="swatch2" type="button" class="swatch-btn" data-color="2" aria-label="Moss" style="--sw:#4c7c63"></button>
+            <button id="swatch3" type="button" class="swatch-btn" data-color="3" aria-label="Amber" style="--sw:#c79a3b"></button>
+            <button id="swatchErase" type="button" class="swatch-btn eraser-btn" data-color="-1" aria-label="Eraser">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4L11 19"/>
+                <path d="M22 21H7"/>
+                <path d="m5 11 9 9"/>
+              </svg>
+            </button>
+          </div>
+          <div class="paint-actions">
+            <button id="revealOppBtn" type="button" class="text-chip" data-text="revealOpposites">Show opposites</button>
+            <button id="clearColorBtn" type="button" class="text-chip clear-chip" data-text="clearColors">Clear colors</button>
+          </div>
+        </div>
+
+        <div class="panel-block library-block">
+          <div class="tab-bar" role="tablist">
+            <button id="tabCube" type="button" role="tab" class="tab-btn active" aria-selected="true" data-cat="cube" data-text="tabCube">Cube · 11</button>
+            <button id="tabDecoy" type="button" role="tab" class="tab-btn" aria-selected="false" data-cat="decoy" data-text="tabDecoy">Traps · 4</button>
+            <button id="tabOther" type="button" role="tab" class="tab-btn" aria-selected="false" data-cat="other" data-text="tabOther">Prism &amp; Box</button>
+          </div>
+          <div id="netGrid" class="net-grid" role="listbox" aria-label="Net templates"></div>
+        </div>
+
+        <div class="panel-block action-block">
+          <button id="exportPdfBtn" type="button" class="primary-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span data-text="exportPdf">Print A4 PDF</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" class="toast-action" hidden></button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p data-rich="helpIntro1"></p>
+      <p data-rich="helpIntro2"></p>
+      <p data-rich="helpIntro3"></p>
+      <p data-rich="helpIntro4"></p>
+    </div>
+
+    <div class="help-section prefs-section">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-text="showNumbers">Face numbers</span>
+        <input id="prefNumbers" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="showTabs">Glue tabs</span>
+        <input id="prefTabs" type="checkbox" checked>
+      </label>
+      <label class="pref-row">
+        <span data-text="soundPref">Sound feedback</span>
+        <input id="prefSound" type="checkbox" checked>
+      </label>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=net-fold&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Net Fold Workshop",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "share": "Share link",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "tabCube": "Cube · 11",
+    "tabDecoy": "Traps · 4",
+    "tabOther": "Prism & Box",
+    "foldLabel": "Fold",
+    "flat2d": "2D Flat",
+    "solid3d": "3D Closed",
+    "playFold": "Play fold animation",
+    "pauseFold": "Pause animation",
+    "resetView": "Reset view",
+    "exportPdf": "Print A4 PDF",
+    "pdfExported": "A4 PDF downloaded",
+    "pdfFailed": "PDF export failed",
+    "paintLabel": "Mark opposite faces",
+    "colorBlue": "Blue",
+    "colorTerracotta": "Clay",
+    "colorMoss": "Moss",
+    "colorAmber": "Amber",
+    "eraser": "Eraser",
+    "clearColors": "Clear colors",
+    "colorsCleared": "Colors cleared",
+    "undo": "Undo",
+    "colorsRestored": "Colors restored",
+    "revealOpposites": "Show opposites",
+    "showNumbers": "Face numbers",
+    "showTabs": "Glue tabs",
+    "soundPref": "Sound feedback",
+    "prefsTitle": "Preferences",
+    "statusFlat": "Drag slider to fold 2D → 3D · Tap faces to paint",
+    "statusFolding": "Folding {pct}% · Drag canvas to orbit",
+    "statusValidClosed": "Closed cleanly · {slots}/{total} faces, no overlap",
+    "statusInvalidClosed": "Overlap detected: faces {pairs} · {missing} missing",
+    "statusInvalidPreview": "Watch closely: faces {pairs} collide",
+    "pairCount": "Opposite pairs: {matched}/{total}",
+    "pairAdjacentWarn": "Adjacent faces share the same color",
+    "pairAllMatched": "All {total} opposite pairs matched",
+    "legendCut": "Cut",
+    "legendFold": "Fold (dashed)",
+    "legendGlue": "Glue tab",
+    "pdfWarning": "Overlap test net: cannot close cleanly into a cube.",
+    "pdfSubtitleValid": "A4 Cut & Fold Template · Print at 100% scale",
+    "pdfSubtitleInvalid": "Overlap Experiment Sheet · Observe why it fails",
+    "netBadgeValid": "Valid",
+    "netBadgeInvalid": "Overlap",
+    "netLabel_cube-01": "Cross (1-4-1)",
+    "netLabel_cube-02": "T-Shape (1-4-1)",
+    "netLabel_cube-03": "Offset A (1-4-1)",
+    "netLabel_cube-04": "Offset B (1-4-1)",
+    "netLabel_cube-05": "Diagonal Wings (1-4-1)",
+    "netLabel_cube-06": "Staggered Cross (1-4-1)",
+    "netLabel_cube-07": "Step Wing A (2-3-1)",
+    "netLabel_cube-08": "Step Wing B (2-3-1)",
+    "netLabel_cube-09": "Hook Wing (2-3-1)",
+    "netLabel_cube-10": "Stairs (2-2-2)",
+    "netLabel_cube-11": "Double Row (3-3)",
+    "netLabel_decoy-01": "2×2 Block Trap",
+    "netLabel_decoy-02": "Same-Side Wings",
+    "netLabel_decoy-03": "1×6 Straight Strip",
+    "netLabel_decoy-04": "3×2 Rectangle",
+    "netLabel_cuboid-01": "Cuboid (1-4-1)",
+    "netLabel_prism-01": "Triangular Prism",
+    "helpIntro1": "**Fold & orbit:** Drag the single slider to fold smoothly from a flat 2D net to a 3D solid. Drag the canvas to rotate; scroll to zoom.",
+    "helpIntro2": "**Spot overlaps:** Try the 4 **Traps** nets to see which faces collide into the same spot when folded to 100%.",
+    "helpIntro3": "**Paint opposite faces:** Pick a color swatch and tap any face on the 2D or 3D model. Valid nets check whether same-colored faces sit opposite each other.",
+    "helpIntro4": "**Print A4 PDF:** Click **Print A4 PDF** to generate a crisp vector sheet with solid cut lines, dashed fold creases, and angled glue tabs—zero external libraries needed."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "展開圖折紙工坊",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "share": "分享連結",
+    "copied": "已複製分享連結",
+    "copyFailed": "複製失敗",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "tabCube": "正方體 · 11",
+    "tabDecoy": "干擾圖 · 4",
+    "tabOther": "長方／三角",
+    "foldLabel": "摺疊",
+    "flat2d": "2D 展開",
+    "solid3d": "3D 閉合",
+    "playFold": "自動摺疊播放",
+    "pauseFold": "暫停動畫",
+    "resetView": "重設視角",
+    "exportPdf": "輸出 A4 紙模 PDF",
+    "pdfExported": "已下載 A4 紙模 PDF",
+    "pdfFailed": "PDF 產生失敗",
+    "paintLabel": "標記對面顏色",
+    "colorBlue": "靛藍",
+    "colorTerracotta": "陶土橘",
+    "colorMoss": "苔綠",
+    "colorAmber": "琥珀黃",
+    "eraser": "橡皮擦",
+    "clearColors": "清除顏色",
+    "colorsCleared": "已清除塗色",
+    "undo": "復原",
+    "colorsRestored": "已復原塗色",
+    "revealOpposites": "顯示對面",
+    "showNumbers": "面編號",
+    "showTabs": "黏貼邊預覽",
+    "soundPref": "提示音效",
+    "prefsTitle": "偏好設定",
+    "statusFlat": "拖動滑桿體驗 2D ↔ 3D 摺疊，點紙面可塗色標記對面",
+    "statusFolding": "摺疊中 {pct}% · 拖曳畫布可自由旋轉視角",
+    "statusValidClosed": "完美閉合 · {slots}/{total} 面無重疊",
+    "statusInvalidClosed": "重疊失敗：第 {pairs} 面撞在一起（缺 {missing} 面）",
+    "statusInvalidPreview": "注意觀察：第 {pairs} 面正在重疊",
+    "pairCount": "對面配對：{matched}/{total} 組",
+    "pairAdjacentWarn": "有兩面相鄰卻塗了同色喔",
+    "pairAllMatched": "太棒了！{total} 組對面全部配對完成",
+    "legendCut": "實線：裁切",
+    "legendFold": "虛線：折線",
+    "legendGlue": "灰邊：黏貼邊",
+    "pdfWarning": "重疊實驗圖：摺疊後無法閉合成正方體。",
+    "pdfSubtitleValid": "A4 紙模列印稿 · 請以 100% 實際大小列印",
+    "pdfSubtitleInvalid": "干擾圖實驗紙模 · 剪下來折折看為什麼重疊",
+    "netBadgeValid": "合法",
+    "netBadgeInvalid": "重疊",
+    "netLabel_cube-01": "十字型 (1-4-1)",
+    "netLabel_cube-02": "雙耳 T 型 (1-4-1)",
+    "netLabel_cube-03": "錯位 A (1-4-1)",
+    "netLabel_cube-04": "錯位 B (1-4-1)",
+    "netLabel_cube-05": "長翼對角 (1-4-1)",
+    "netLabel_cube-06": "雙肩錯位 (1-4-1)",
+    "netLabel_cube-07": "階梯翼 A (2-3-1)",
+    "netLabel_cube-08": "階梯翼 B (2-3-1)",
+    "netLabel_cube-09": "鉤翼型 (2-3-1)",
+    "netLabel_cube-10": "三階梯型 (2-2-2)",
+    "netLabel_cube-11": "雙排 Z 型 (3-3)",
+    "netLabel_decoy-01": "田字塊陷阱",
+    "netLabel_decoy-02": "雙翼同側陷阱",
+    "netLabel_decoy-03": "一字長條陷阱",
+    "netLabel_decoy-04": "3×2 長方形陷阱",
+    "netLabel_cuboid-01": "長方體 (1-4-1)",
+    "netLabel_prism-01": "正三角柱",
+    "helpIntro1": "**單桿摺疊與旋轉：** 拖曳**摺疊滑桿**就能即時從 2D 展開圖摺成 3D 立體；拖曳畫布旋轉視角，滾輪或按鈕可縮放與重設。",
+    "helpIntro2": "**實測重疊失敗：** 切換到**「干擾圖 · 4」**，親眼觀察田字塊、雙翼同側、一字長條與 3×2 長方形為什麼會撞在一起缺蓋子。",
+    "helpIntro3": "**標記對面顏色：** 先點選色票，再直接點紙面就能上色；系統會即時判斷同色是否為**對面**，若塗到相鄰面會貼心提醒。",
+    "helpIntro4": "**輸出 A4 紙模 PDF：** 點選**「輸出 A4 紙模 PDF」**即可在本機免連網產生含實線裁切、虛線折線與梯形黏貼邊的高清向量列印檔。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "展开图折纸工坊",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "share": "分享链接",
+    "copied": "已复制分享链接",
+    "copyFailed": "复制失败",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "tabCube": "正方体 · 11",
+    "tabDecoy": "干扰图 · 4",
+    "tabOther": "长方／三角",
+    "foldLabel": "折叠",
+    "flat2d": "2D 展开",
+    "solid3d": "3D 闭合",
+    "playFold": "自动折叠播放",
+    "pauseFold": "暂停动画",
+    "resetView": "重置视角",
+    "exportPdf": "导出 A4 纸模 PDF",
+    "pdfExported": "已下载 A4 纸模 PDF",
+    "pdfFailed": "PDF 生成失败",
+    "paintLabel": "标记对面颜色",
+    "colorBlue": "靛蓝",
+    "colorTerracotta": "陶土橘",
+    "colorMoss": "苔绿",
+    "colorAmber": "琥珀黄",
+    "eraser": "橡皮擦",
+    "clearColors": "清除颜色",
+    "colorsCleared": "已清除涂色",
+    "undo": "撤销",
+    "colorsRestored": "已恢复涂色",
+    "revealOpposites": "显示对面",
+    "showNumbers": "面编号",
+    "showTabs": "粘贴边预览",
+    "soundPref": "提示音效",
+    "prefsTitle": "偏好设置",
+    "statusFlat": "拖动滑块体验 2D ↔ 3D 折叠，点纸面可涂色标记对面",
+    "statusFolding": "折叠中 {pct}% · 拖动画布可旋转视角",
+    "statusValidClosed": "完美闭合 · {slots}/{total} 面无重叠",
+    "statusInvalidClosed": "重叠失败：第 {pairs} 面撞在一起（缺 {missing} 面）",
+    "statusInvalidPreview": "注意观察：第 {pairs} 面正在重叠",
+    "pairCount": "对面配对：{matched}/{total} 组",
+    "pairAdjacentWarn": "有两面相邻却涂了同色哦",
+    "pairAllMatched": "{total} 组对面全部配对完成",
+    "legendCut": "实线：裁切",
+    "legendFold": "虚线：折线",
+    "legendGlue": "灰边：粘贴边",
+    "pdfWarning": "重叠实验图：折叠后无法闭合成正方体。",
+    "pdfSubtitleValid": "A4 纸模打印稿 · 请以 100% 实际大小打印",
+    "pdfSubtitleInvalid": "干扰图实验纸模 · 剪下来折折看为什么重叠",
+    "netBadgeValid": "合法",
+    "netBadgeInvalid": "重叠",
+    "netLabel_cube-01": "十字型 (1-4-1)",
+    "netLabel_cube-02": "双耳 T 型 (1-4-1)",
+    "netLabel_cube-03": "错位 A (1-4-1)",
+    "netLabel_cube-04": "错位 B (1-4-1)",
+    "netLabel_cube-05": "长翼对角 (1-4-1)",
+    "netLabel_cube-06": "双肩错位 (1-4-1)",
+    "netLabel_cube-07": "阶梯翼 A (2-3-1)",
+    "netLabel_cube-08": "阶梯翼 B (2-3-1)",
+    "netLabel_cube-09": "钩翼型 (2-3-1)",
+    "netLabel_cube-10": "三阶梯型 (2-2-2)",
+    "netLabel_cube-11": "双排 Z 型 (3-3)",
+    "netLabel_decoy-01": "田字块陷阱",
+    "netLabel_decoy-02": "双翼同侧陷阱",
+    "netLabel_decoy-03": "一字长条陷阱",
+    "netLabel_decoy-04": "3×2 长方形陷阱",
+    "netLabel_cuboid-01": "长方体 (1-4-1)",
+    "netLabel_prism-01": "正三棱柱",
+    "helpIntro1": "**单杆折叠与旋转：** 拖动**折叠滑块**即可实时从 2D 展开图折成 3D 立体；拖动画布旋转视角。",
+    "helpIntro2": "**实测重叠失败：** 切换到**“干扰图 · 4”**，观察常见错误展开图为什么会重叠缺面。",
+    "helpIntro3": "**标记对面颜色：** 选择色票后点击纸面即可上色，系统自动判断同色是否为**对面**。",
+    "helpIntro4": "**导出 A4 纸模 PDF：** 一键生成含实线裁切、虚线折线与梯形粘贴边的纯矢量 PDF。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "展開図おりがみ工房",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "share": "リンクを共有",
+    "copied": "リンクをコピーしました",
+    "copyFailed": "コピー失敗",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "tabCube": "立方体 · 11",
+    "tabDecoy": "失敗例 · 4",
+    "tabOther": "直方体・三角柱",
+    "foldLabel": "折り畳み",
+    "flat2d": "2D 展開",
+    "solid3d": "3D 完成",
+    "playFold": "アニメーション再生",
+    "pauseFold": "一時停止",
+    "resetView": "視点リセット",
+    "exportPdf": "A4 型紙 PDF 出力",
+    "pdfExported": "PDF を保存しました",
+    "pdfFailed": "PDF 出力失敗",
+    "paintLabel": "向かい合う面を塗る",
+    "colorBlue": "藍",
+    "colorTerracotta": "朱土",
+    "colorMoss": "苔緑",
+    "colorAmber": "琥珀",
+    "eraser": "消しゴム",
+    "clearColors": "色を消す",
+    "colorsCleared": "色をクリアしました",
+    "undo": "元に戻す",
+    "colorsRestored": "色を元に戻しました",
+    "revealOpposites": "対面を表示",
+    "showNumbers": "面番号",
+    "showTabs": "のりしろ",
+    "soundPref": "効果音",
+    "prefsTitle": "設定",
+    "statusFlat": "スライダーで 2D ↔ 3D を折りたたみ。面をタップで着色",
+    "statusFolding": "折りたたみ {pct}% · ドラッグで回転",
+    "statusValidClosed": "完成 · {slots}/{total} 面・重なりなし",
+    "statusInvalidClosed": "重なり発生：{pairs} 面（残り {missing} 面不足）",
+    "statusInvalidPreview": "確認：{pairs} 面が重なります",
+    "pairCount": "対面ペア：{matched}/{total}",
+    "pairAdjacentWarn": "隣り合う面が同じ色です",
+    "pairAllMatched": "{total} 組の対面が完成しました",
+    "legendCut": "実線：切り線",
+    "legendFold": "破線：折り線",
+    "legendGlue": "灰：のりしろ",
+    "pdfWarning": "この展開図は重なりが発生し、立方体になりません。",
+    "pdfSubtitleValid": "A4 工作シート · 100% 実寸で印刷",
+    "pdfSubtitleInvalid": "失敗例シート · 重なりを確認",
+    "netBadgeValid": "正",
+    "netBadgeInvalid": "重複",
+    "netLabel_cube-01": "十字 (1-4-1)",
+    "netLabel_cube-02": "T 字 (1-4-1)",
+    "netLabel_cube-03": "ずれ A (1-4-1)",
+    "netLabel_cube-04": "ずれ B (1-4-1)",
+    "netLabel_cube-05": "対角翼 (1-4-1)",
+    "netLabel_cube-06": "両肩 (1-4-1)",
+    "netLabel_cube-07": "階段翼 A (2-3-1)",
+    "netLabel_cube-08": "階段翼 B (2-3-1)",
+    "netLabel_cube-09": "かぎ翼 (2-3-1)",
+    "netLabel_cube-10": "階段 (2-2-2)",
+    "netLabel_cube-11": "二列 Z (3-3)",
+    "netLabel_decoy-01": "田の字",
+    "netLabel_decoy-02": "片側二翼",
+    "netLabel_decoy-03": "直線 6 マス",
+    "netLabel_decoy-04": "3×2 長方形",
+    "netLabel_cuboid-01": "直方体 (1-4-1)",
+    "netLabel_prism-01": "三角柱",
+    "helpIntro1": "**折りたたみ：** スライダーで 2D 展開図から立体へ滑らかに折れます。ドラッグで回転できます。",
+    "helpIntro2": "**失敗例：** 「失敗例 · 4」を選んで、なぜ面が重なるか確認できます。",
+    "helpIntro3": "**対面カラー：** 色を選んで面をタップし、向かい合う面を同じ色で確かめましょう。",
+    "helpIntro4": "**A4 型紙 PDF：** 切り線・折り線・のりしろ付きの PDF をオフラインで出力します。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "전개도 접기 공방",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "share": "링크 공유",
+    "copied": "링크 복사됨",
+    "copyFailed": "복사 실패",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "tabCube": "정육면체 · 11",
+    "tabDecoy": "오류 예시 · 4",
+    "tabOther": "직육면체·삼각기둥",
+    "foldLabel": "접기",
+    "flat2d": "2D 펼침",
+    "solid3d": "3D 닫힘",
+    "playFold": "자동 접기 재생",
+    "pauseFold": "일시정지",
+    "resetView": "시점 초기화",
+    "exportPdf": "A4 도안 PDF 출력",
+    "pdfExported": "PDF 저장 완료",
+    "pdfFailed": "PDF 생성 실패",
+    "paintLabel": "마주 보는 면 표시",
+    "colorBlue": "청색",
+    "colorTerracotta": "테라코타",
+    "colorMoss": "이끼색",
+    "colorAmber": "호박색",
+    "eraser": "지우개",
+    "clearColors": "색상 지우기",
+    "colorsCleared": "색상을 지웠습니다",
+    "undo": "실행 취소",
+    "colorsRestored": "색상을 복원했습니다",
+    "revealOpposites": "마주보는 면 보기",
+    "showNumbers": "면 번호",
+    "showTabs": "풀칠 면",
+    "soundPref": "효과음",
+    "prefsTitle": "환경 설정",
+    "statusFlat": "슬라이더로 2D ↔ 3D 접기 · 면을 탭해 색칠",
+    "statusFolding": "접기 {pct}% · 드래그하여 회전",
+    "statusValidClosed": "완성 · {slots}/{total}면 겹침 없음",
+    "statusInvalidClosed": "겹침 발생: {pairs}번 면 ({missing}면 부족)",
+    "statusInvalidPreview": "주의: {pairs}번 면이 겹칩니다",
+    "pairCount": "마주보는 쌍: {matched}/{total}",
+    "pairAdjacentWarn": "이웃한 면에 같은 색이 칠해졌어요",
+    "pairAllMatched": "{total}쌍을 모두 맞췄어요",
+    "legendCut": "실선: 자르기",
+    "legendFold": "점선: 접기",
+    "legendGlue": "회색: 풀칠",
+    "pdfWarning": "겹침이 발생해 정육면체로 닫히지 않습니다.",
+    "pdfSubtitleValid": "A4 종이 모형 도안 · 100% 크기로 인쇄",
+    "pdfSubtitleInvalid": "오류 예시 도안 · 겹침 확인용",
+    "netBadgeValid": "가능",
+    "netBadgeInvalid": "겹침",
+    "netLabel_cube-01": "십자 (1-4-1)",
+    "netLabel_cube-02": "T형 (1-4-1)",
+    "netLabel_cube-03": "어긋남 A (1-4-1)",
+    "netLabel_cube-04": "어긋남 B (1-4-1)",
+    "netLabel_cube-05": "대각 날개 (1-4-1)",
+    "netLabel_cube-06": "양어깨 (1-4-1)",
+    "netLabel_cube-07": "계단 날개 A (2-3-1)",
+    "netLabel_cube-08": "계단 날개 B (2-3-1)",
+    "netLabel_cube-09": "갈고리 날개 (2-3-1)",
+    "netLabel_cube-10": "계단 (2-2-2)",
+    "netLabel_cube-11": "두 줄 (3-3)",
+    "netLabel_decoy-01": "2×2 묶음",
+    "netLabel_decoy-02": "같은 쪽 날개",
+    "netLabel_decoy-03": "1×6 직선",
+    "netLabel_decoy-04": "3×2 직사각형",
+    "netLabel_cuboid-01": "직육면체 (1-4-1)",
+    "netLabel_prism-01": "삼각기둥",
+    "helpIntro1": "**접기 & 회전:** 슬라이더로 2D 전개도를 3D 입체로 접고 드래그해 회전합니다.",
+    "helpIntro2": "**겹침 확인:** 오류 예시 4종을 접어 왜 겹치는지 직접 확인해 보세요.",
+    "helpIntro3": "**마주보는 면:** 색을 골라 면을 눌러 마주보는 면을 확인하세요.",
+    "helpIntro4": "**A4 PDF 출력:** 자르는 선, 접는 점선, 풀칠 면이 포함된 PDF를 즉시 만듭니다."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Taller de Desarrollos",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "share": "Compartir",
+    "copied": "Enlace copiado",
+    "copyFailed": "Error al copiar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "tabCube": "Cubo · 11",
+    "tabDecoy": "Errores · 4",
+    "tabOther": "Prisma y Caja",
+    "foldLabel": "Plegar",
+    "flat2d": "2D Plano",
+    "solid3d": "3D Cerrado",
+    "playFold": "Reproducir plegado",
+    "pauseFold": "Pausar",
+    "resetView": "Reiniciar vista",
+    "exportPdf": "Imprimir PDF A4",
+    "pdfExported": "PDF A4 descargado",
+    "pdfFailed": "Error al generar PDF",
+    "paintLabel": "Colorear caras opuestas",
+    "colorBlue": "Azul",
+    "colorTerracotta": "Arcilla",
+    "colorMoss": "Musgo",
+    "colorAmber": "Ámbar",
+    "eraser": "Borrador",
+    "clearColors": "Quitar colores",
+    "colorsCleared": "Colores borrados",
+    "undo": "Deshacer",
+    "colorsRestored": "Colores restaurados",
+    "revealOpposites": "Ver opuestas",
+    "showNumbers": "Números",
+    "showTabs": "Pestañas",
+    "soundPref": "Sonido",
+    "prefsTitle": "Preferencias",
+    "statusFlat": "Mueve el control para plegar · Toca las caras para colorear",
+    "statusFolding": "Plegando {pct}% · Arrastra para girar",
+    "statusValidClosed": "Cerrado · {slots}/{total} caras sin solapamiento",
+    "statusInvalidClosed": "Solapamiento: caras {pairs} · faltan {missing}",
+    "statusInvalidPreview": "Atención: las caras {pairs} chocan",
+    "pairCount": "Opuestas: {matched}/{total}",
+    "pairAdjacentWarn": "Dos caras vecinas tienen el mismo color",
+    "pairAllMatched": "{total} pares opuestos completados",
+    "legendCut": "Corte",
+    "legendFold": "Dobleces",
+    "legendGlue": "Solapa",
+    "pdfWarning": "Este desarrollo se solapa y no forma un cubo.",
+    "pdfSubtitleValid": "Plantilla A4 · Imprimir al 100%",
+    "pdfSubtitleInvalid": "Prueba de solapamiento",
+    "netBadgeValid": "Válido",
+    "netBadgeInvalid": "Choque",
+    "netLabel_cube-01": "Cruz (1-4-1)",
+    "netLabel_cube-02": "Forma T (1-4-1)",
+    "netLabel_cube-03": "Desfasada A (1-4-1)",
+    "netLabel_cube-04": "Desfasada B (1-4-1)",
+    "netLabel_cube-05": "Diagonal (1-4-1)",
+    "netLabel_cube-06": "Escalonada (1-4-1)",
+    "netLabel_cube-07": "Ala A (2-3-1)",
+    "netLabel_cube-08": "Ala B (2-3-1)",
+    "netLabel_cube-09": "Gancho (2-3-1)",
+    "netLabel_cube-10": "Escalera (2-2-2)",
+    "netLabel_cube-11": "Doble fila (3-3)",
+    "netLabel_decoy-01": "Bloque 2×2",
+    "netLabel_decoy-02": "Mismo lado",
+    "netLabel_decoy-03": "Tira 1×6",
+    "netLabel_decoy-04": "Rectángulo 3×2",
+    "netLabel_cuboid-01": "Ortoedro (1-4-1)",
+    "netLabel_prism-01": "Prisma triangular",
+    "helpIntro1": "**Plegar y girar:** Arrastra el control para pasar de 2D a 3D.",
+    "helpIntro2": "**Detectar errores:** Prueba las 4 redes con solapamiento.",
+    "helpIntro3": "**Caras opuestas:** Elige un color y toca cada cara para emparejar.",
+    "helpIntro4": "**PDF A4:** Exporta recortables con dobleces y solapas sin conexión."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Oficina de Planificação",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "share": "Compartilhar",
+    "copied": "Link copiado",
+    "copyFailed": "Falha ao copiar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "tabCube": "Cubo · 11",
+    "tabDecoy": "Erros · 4",
+    "tabOther": "Prisma e Caixa",
+    "foldLabel": "Dobrar",
+    "flat2d": "2D Plano",
+    "solid3d": "3D Fechado",
+    "playFold": "Animar dobra",
+    "pauseFold": "Pausar",
+    "resetView": "Redefinir vista",
+    "exportPdf": "Imprimir PDF A4",
+    "pdfExported": "PDF A4 baixado",
+    "pdfFailed": "Falha no PDF",
+    "paintLabel": "Marcar faces opostas",
+    "colorBlue": "Azul",
+    "colorTerracotta": "Argila",
+    "colorMoss": "Musgo",
+    "colorAmber": "Âmbar",
+    "eraser": "Borracha",
+    "clearColors": "Limpar cores",
+    "colorsCleared": "Cores limpas",
+    "undo": "Desfazer",
+    "colorsRestored": "Cores restauradas",
+    "revealOpposites": "Ver opostas",
+    "showNumbers": "Números",
+    "showTabs": "Abas",
+    "soundPref": "Sons",
+    "prefsTitle": "Preferências",
+    "statusFlat": "Arraste o controle para dobrar · Toque para colorir",
+    "statusFolding": "Dobrando {pct}% · Arraste para girar",
+    "statusValidClosed": "Fechado · {slots}/{total} faces sem sobreposição",
+    "statusInvalidClosed": "Sobreposição: faces {pairs} · faltam {missing}",
+    "statusInvalidPreview": "Atenção: faces {pairs} se sobrepõem",
+    "pairCount": "Pares opostos: {matched}/{total}",
+    "pairAdjacentWarn": "Faces vizinhas com a mesma cor",
+    "pairAllMatched": "{total} pares opostos completos",
+    "legendCut": "Corte",
+    "legendFold": "Dobra",
+    "legendGlue": "Aba cola",
+    "pdfWarning": "Sobrepõe ao dobrar e não fecha.",
+    "pdfSubtitleValid": "Molde A4 · Imprimir em 100%",
+    "pdfSubtitleInvalid": "Teste de sobreposição",
+    "netBadgeValid": "Válido",
+    "netBadgeInvalid": "Erro",
+    "netLabel_cube-01": "Cruz (1-4-1)",
+    "netLabel_cube-02": "T (1-4-1)",
+    "netLabel_cube-03": "Desvio A (1-4-1)",
+    "netLabel_cube-04": "Desvio B (1-4-1)",
+    "netLabel_cube-05": "Diagonal (1-4-1)",
+    "netLabel_cube-06": "Escalonada (1-4-1)",
+    "netLabel_cube-07": "Asa A (2-3-1)",
+    "netLabel_cube-08": "Asa B (2-3-1)",
+    "netLabel_cube-09": "Gancho (2-3-1)",
+    "netLabel_cube-10": "Escada (2-2-2)",
+    "netLabel_cube-11": "Dupla (3-3)",
+    "netLabel_decoy-01": "Bloco 2×2",
+    "netLabel_decoy-02": "Mesmo lado",
+    "netLabel_decoy-03": "Faixa 1×6",
+    "netLabel_decoy-04": "Retângulo 3×2",
+    "netLabel_cuboid-01": "Paralelepípedo",
+    "netLabel_prism-01": "Prisma triangular",
+    "helpIntro1": "**Dobrar e girar:** Use o controle deslizante para dobrar 2D em 3D.",
+    "helpIntro2": "**Testar erros:** Veja por que 4 planificações sobrepõem.",
+    "helpIntro3": "**Faces opostas:** Escolha uma cor e toque nas faces.",
+    "helpIntro4": "**PDF A4:** Gere moldes com tracejado e abas sem internet."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Atelier des Patrons",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "share": "Partager",
+    "copied": "Lien copié",
+    "copyFailed": "Échec copie",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "tabCube": "Cube · 11",
+    "tabDecoy": "Pièges · 4",
+    "tabOther": "Pavé et Prisme",
+    "foldLabel": "Plier",
+    "flat2d": "2D Plat",
+    "solid3d": "3D Fermé",
+    "playFold": "Animer le pliage",
+    "pauseFold": "Pause",
+    "resetView": "Réinitialiser la vue",
+    "exportPdf": "PDF A4 à imprimer",
+    "pdfExported": "PDF A4 téléchargé",
+    "pdfFailed": "Échec PDF",
+    "paintLabel": "Colorier les faces opposées",
+    "colorBlue": "Bleu",
+    "colorTerracotta": "Argile",
+    "colorMoss": "Mousse",
+    "colorAmber": "Ambre",
+    "eraser": "Gomme",
+    "clearColors": "Effacer",
+    "colorsCleared": "Couleurs effacées",
+    "undo": "Annuler",
+    "colorsRestored": "Couleurs restaurées",
+    "revealOpposites": "Voir opposées",
+    "showNumbers": "Numéros",
+    "showTabs": "Languettes",
+    "soundPref": "Sons",
+    "prefsTitle": "Préférences",
+    "statusFlat": "Faites glisser pour plier · Touchez pour colorier",
+    "statusFolding": "Pliage {pct}% · Glisser pour tourner",
+    "statusValidClosed": "Fermé · {slots}/{total} faces sans conflit",
+    "statusInvalidClosed": "Chevauchement : faces {pairs} ({missing} manquante)",
+    "statusInvalidPreview": "Attention : faces {pairs} en conflit",
+    "pairCount": "Paires opposées : {matched}/{total}",
+    "pairAdjacentWarn": "Faces voisines de même couleur",
+    "pairAllMatched": "{total} paires opposées validées",
+    "legendCut": "Couper",
+    "legendFold": "Plier",
+    "legendGlue": "Languette",
+    "pdfWarning": "Ce patron se chevauche au pliage.",
+    "pdfSubtitleValid": "Patron A4 · Imprimer à 100%",
+    "pdfSubtitleInvalid": "Test de chevauchement",
+    "netBadgeValid": "Valide",
+    "netBadgeInvalid": "Conflit",
+    "netLabel_cube-01": "Croix (1-4-1)",
+    "netLabel_cube-02": "T (1-4-1)",
+    "netLabel_cube-03": "Décalé A (1-4-1)",
+    "netLabel_cube-04": "Décalé B (1-4-1)",
+    "netLabel_cube-05": "Diagonale (1-4-1)",
+    "netLabel_cube-06": "Échelonné (1-4-1)",
+    "netLabel_cube-07": "Aile A (2-3-1)",
+    "netLabel_cube-08": "Aile B (2-3-1)",
+    "netLabel_cube-09": "Crochet (2-3-1)",
+    "netLabel_cube-10": "Escalier (2-2-2)",
+    "netLabel_cube-11": "Double (3-3)",
+    "netLabel_decoy-01": "Bloc 2×2",
+    "netLabel_decoy-02": "Même côté",
+    "netLabel_decoy-03": "Bande 1×6",
+    "netLabel_decoy-04": "Rectangle 3×2",
+    "netLabel_cuboid-01": "Pavé droit",
+    "netLabel_prism-01": "Prisme triangulaire",
+    "helpIntro1": "**Plier et tourner :** Le curseur plie le patron 2D en 3D en temps réel.",
+    "helpIntro2": "**Voir les erreurs :** Testez les 4 patrons pièges.",
+    "helpIntro3": "**Faces opposées :** Touchez les faces pour les associer par couleur.",
+    "helpIntro4": "**PDF A4 :** Téléchargez un patron vectoriel prêt à découper."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Netz-Faltwerkstatt",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "share": "Link teilen",
+    "copied": "Link kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "tabCube": "Würfel · 11",
+    "tabDecoy": "Fehler · 4",
+    "tabOther": "Quader & Prisma",
+    "foldLabel": "Falten",
+    "flat2d": "2D Flach",
+    "solid3d": "3D Geschlossen",
+    "playFold": "Falten abspielen",
+    "pauseFold": "Pause",
+    "resetView": "Ansicht zurücksetzen",
+    "exportPdf": "A4-Faltbogen PDF",
+    "pdfExported": "A4-PDF gespeichert",
+    "pdfFailed": "PDF-Fehler",
+    "paintLabel": "Gegenüberliegende Flächen",
+    "colorBlue": "Blau",
+    "colorTerracotta": "Ton",
+    "colorMoss": "Moos",
+    "colorAmber": "Bernstein",
+    "eraser": "Radierer",
+    "clearColors": "Farben löschen",
+    "colorsCleared": "Farben gelöscht",
+    "undo": "Rückgängig",
+    "colorsRestored": "Farben wiederhergestellt",
+    "revealOpposites": "Gegenüber zeigen",
+    "showNumbers": "Nummern",
+    "showTabs": "Klebelaschen",
+    "soundPref": "Tonfeedback",
+    "prefsTitle": "Einstellungen",
+    "statusFlat": "Regler ziehen zum Falten · Flächen zum Färben tippen",
+    "statusFolding": "Falten {pct}% · Ziehen zum Drehen",
+    "statusValidClosed": "Geschlossen · {slots}/{total} Flächen ohne Überschneidung",
+    "statusInvalidClosed": "Überlappung: Flächen {pairs} ({missing} fehlt)",
+    "statusInvalidPreview": "Achtung: Flächen {pairs} überlappen",
+    "pairCount": "Paare: {matched}/{total}",
+    "pairAdjacentWarn": "Nachbarflächen haben dieselbe Farbe",
+    "pairAllMatched": "Alle {total} Paare gefunden",
+    "legendCut": "Schneiden",
+    "legendFold": "Falten",
+    "legendGlue": "Klebelasche",
+    "pdfWarning": "Überlappt beim Falten und schließt nicht.",
+    "pdfSubtitleValid": "A4-Bastelbogen · 100% drucken",
+    "pdfSubtitleInvalid": "Überlappungs-Testbogen",
+    "netBadgeValid": "Gültig",
+    "netBadgeInvalid": "Fehler",
+    "netLabel_cube-01": "Kreuz (1-4-1)",
+    "netLabel_cube-02": "T-Form (1-4-1)",
+    "netLabel_cube-03": "Versetzt A (1-4-1)",
+    "netLabel_cube-04": "Versetzt B (1-4-1)",
+    "netLabel_cube-05": "Diagonale (1-4-1)",
+    "netLabel_cube-06": "Gestuft (1-4-1)",
+    "netLabel_cube-07": "Flügel A (2-3-1)",
+    "netLabel_cube-08": "Flügel B (2-3-1)",
+    "netLabel_cube-09": "Haken (2-3-1)",
+    "netLabel_cube-10": "Treppe (2-2-2)",
+    "netLabel_cube-11": "Doppelreihe (3-3)",
+    "netLabel_decoy-01": "2×2-Block",
+    "netLabel_decoy-02": "Gleiche Seite",
+    "netLabel_decoy-03": "1×6-Streifen",
+    "netLabel_decoy-04": "3×2-Rechteck",
+    "netLabel_cuboid-01": "Quader (1-4-1)",
+    "netLabel_prism-01": "Dreiecksprisma",
+    "helpIntro1": "**Falten & Drehen:** Schiebe den Regler von 2D nach 3D.",
+    "helpIntro2": "**Fehler prüfen:** Teste 4 falsche Würfelnetze.",
+    "helpIntro3": "**Gegenüber:** Färbe gegenüberliegende Flächen gleich.",
+    "helpIntro4": "**A4-PDF:** Erzeuge druckbare Vektorvorlagen offline."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Officina degli Sviluppi",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "share": "Condividi",
+    "copied": "Link copiato",
+    "copyFailed": "Copia fallita",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "tabCube": "Cubo · 11",
+    "tabDecoy": "Errori · 4",
+    "tabOther": "Prisma e Box",
+    "foldLabel": "Piega",
+    "flat2d": "2D Piano",
+    "solid3d": "3D Chiuso",
+    "playFold": "Anima piegatura",
+    "pauseFold": "Pausa",
+    "resetView": "Reimposta vista",
+    "exportPdf": "Stampa PDF A4",
+    "pdfExported": "PDF A4 scaricato",
+    "pdfFailed": "Errore PDF",
+    "paintLabel": "Facce opposte",
+    "colorBlue": "Blu",
+    "colorTerracotta": "Argilla",
+    "colorMoss": "Muschio",
+    "colorAmber": "Ambra",
+    "eraser": "Gomma",
+    "clearColors": "Cancella",
+    "colorsCleared": "Colori cancellati",
+    "undo": "Annulla",
+    "colorsRestored": "Colori ripristinati",
+    "revealOpposites": "Mostra opposte",
+    "showNumbers": "Numeri",
+    "showTabs": "Linguette",
+    "soundPref": "Audio",
+    "prefsTitle": "Preferenze",
+    "statusFlat": "Trascina per piegare · Tocca le facce per colorare",
+    "statusFolding": "Piegatura {pct}% · Trascina per ruotare",
+    "statusValidClosed": "Chiuso · {slots}/{total} facce senza overlap",
+    "statusInvalidClosed": "Sovrapposizione: facce {pairs} ({missing} mancanti)",
+    "statusInvalidPreview": "Attenzione: facce {pairs} si scontrano",
+    "pairCount": "Coppie: {matched}/{total}",
+    "pairAdjacentWarn": "Facce adiacenti dello stesso colore",
+    "pairAllMatched": "{total} coppie completate",
+    "legendCut": "Taglia",
+    "legendFold": "Piega",
+    "legendGlue": "Colla",
+    "pdfWarning": "Si sovrappone e non forma un cubo.",
+    "pdfSubtitleValid": "Modello A4 · Stampa al 100%",
+    "pdfSubtitleInvalid": "Test sovrapposizione",
+    "netBadgeValid": "Valido",
+    "netBadgeInvalid": "Errore",
+    "netLabel_cube-01": "Croce (1-4-1)",
+    "netLabel_cube-02": "T (1-4-1)",
+    "netLabel_cube-03": "Sfalsata A (1-4-1)",
+    "netLabel_cube-04": "Sfalsata B (1-4-1)",
+    "netLabel_cube-05": "Diagonale (1-4-1)",
+    "netLabel_cube-06": "Gradini (1-4-1)",
+    "netLabel_cube-07": "Ala A (2-3-1)",
+    "netLabel_cube-08": "Ala B (2-3-1)",
+    "netLabel_cube-09": "Gancio (2-3-1)",
+    "netLabel_cube-10": "Scala (2-2-2)",
+    "netLabel_cube-11": "Doppia (3-3)",
+    "netLabel_decoy-01": "Blocco 2×2",
+    "netLabel_decoy-02": "Stesso lato",
+    "netLabel_decoy-03": "Striscia 1×6",
+    "netLabel_decoy-04": "Rettangolo 3×2",
+    "netLabel_cuboid-01": "Parallelepipedo",
+    "netLabel_prism-01": "Prisma triangolare",
+    "helpIntro1": "**Piega e ruota:** Usa lo slider per passare da 2D a 3D.",
+    "helpIntro2": "**Scopri gli errori:** Prova le 4 reti che si sovrappongono.",
+    "helpIntro3": "**Facce opposte:** Tocca le facce per colorarle a coppie.",
+    "helpIntro4": "**PDF A4:** Esporta sagome con tratteggi e linguette."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Мастерская развёрток",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "share": "Поделиться",
+    "copied": "Ссылка скопирована",
+    "copyFailed": "Ошибка копирования",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "tabCube": "Куб · 11",
+    "tabDecoy": "Ошибки · 4",
+    "tabOther": "Параллелеп. и призма",
+    "foldLabel": "Сгиб",
+    "flat2d": "2D Плоско",
+    "solid3d": "3D Куб",
+    "playFold": "Анимация",
+    "pauseFold": "Пауза",
+    "resetView": "Сброс вида",
+    "exportPdf": "Печать PDF A4",
+    "pdfExported": "PDF A4 сохранён",
+    "pdfFailed": "Ошибка PDF",
+    "paintLabel": "Противоположные грани",
+    "colorBlue": "Синий",
+    "colorTerracotta": "Терракота",
+    "colorMoss": "Мох",
+    "colorAmber": "Янтарь",
+    "eraser": "Ластик",
+    "clearColors": "Очистить",
+    "colorsCleared": "Цвета очищены",
+    "undo": "Отменить",
+    "colorsRestored": "Цвета восстановлены",
+    "revealOpposites": "Показать пары",
+    "showNumbers": "Номера",
+    "showTabs": "Клапаны",
+    "soundPref": "Звук",
+    "prefsTitle": "Настройки",
+    "statusFlat": "Двигайте ползунок для сгиба · Нажимайте на грани",
+    "statusFolding": "Сгиб {pct}% · Тяните для вращения",
+    "statusValidClosed": "Собрано · {slots}/{total} граней без наложений",
+    "statusInvalidClosed": "Наложение: грани {pairs} (не хватает {missing})",
+    "statusInvalidPreview": "Внимание: грани {pairs} пересекаются",
+    "pairCount": "Пары: {matched}/{total}",
+    "pairAdjacentWarn": "Соседние грани одного цвета",
+    "pairAllMatched": "Все {total} пар найдены",
+    "legendCut": "Резать",
+    "legendFold": "Сгиб",
+    "legendGlue": "Клапан",
+    "pdfWarning": "Эта развёртка накладывается и не закрывается.",
+    "pdfSubtitleValid": "Шаблон A4 · Печать 100%",
+    "pdfSubtitleInvalid": "Проверка наложения",
+    "netBadgeValid": "Верно",
+    "netBadgeInvalid": "Ошибка",
+    "netLabel_cube-01": "Крест (1-4-1)",
+    "netLabel_cube-02": "Т-форма (1-4-1)",
+    "netLabel_cube-03": "Сдвиг A (1-4-1)",
+    "netLabel_cube-04": "Сдвиг B (1-4-1)",
+    "netLabel_cube-05": "Диагональ (1-4-1)",
+    "netLabel_cube-06": "Смещение (1-4-1)",
+    "netLabel_cube-07": "Крыло A (2-3-1)",
+    "netLabel_cube-08": "Крыло B (2-3-1)",
+    "netLabel_cube-09": "Крюк (2-3-1)",
+    "netLabel_cube-10": "Лестница (2-2-2)",
+    "netLabel_cube-11": "Два ряда (3-3)",
+    "netLabel_decoy-01": "Блок 2×2",
+    "netLabel_decoy-02": "Одна сторона",
+    "netLabel_decoy-03": "Полоса 1×6",
+    "netLabel_decoy-04": "Прямоугольник 3×2",
+    "netLabel_cuboid-01": "Параллелепипед",
+    "netLabel_prism-01": "Треугольная призма",
+    "helpIntro1": "**Сборка:** Ползунок плавно складывает 2D-развёртку в 3D-фигуру.",
+    "helpIntro2": "**Ошибки:** Проверьте 4 неверные развёртки куба.",
+    "helpIntro3": "**Пары граней:** Отметьте противоположные грани одним цветом.",
+    "helpIntro4": "**PDF A4:** Выгрузите макет с пунктирными сгибами и клапанами."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Açılım Katlama Atölyesi",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "share": "Paylaş",
+    "copied": "Bağlantı kopyalandı",
+    "copyFailed": "Kopyalama hatası",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "tabCube": "Küp · 11",
+    "tabDecoy": "Hatalı · 4",
+    "tabOther": "Prizmalar",
+    "foldLabel": "Katla",
+    "flat2d": "2D Açık",
+    "solid3d": "3D Kapalı",
+    "playFold": "Oynat",
+    "pauseFold": "Duraklat",
+    "resetView": "Görünümü sıfırla",
+    "exportPdf": "A4 PDF Yazdır",
+    "pdfExported": "A4 PDF indirildi",
+    "pdfFailed": "PDF hatası",
+    "paintLabel": "Karşı yüzleri boya",
+    "colorBlue": "Mavi",
+    "colorTerracotta": "Kil",
+    "colorMoss": "Yosun",
+    "colorAmber": "Kehribar",
+    "eraser": "Silgi",
+    "clearColors": "Temizle",
+    "colorsCleared": "Renkler temizlendi",
+    "undo": "Geri al",
+    "colorsRestored": "Renkler geri yüklendi",
+    "revealOpposites": "Karşıtları göster",
+    "showNumbers": "Sayılar",
+    "showTabs": "Kulakçıklar",
+    "soundPref": "Ses",
+    "prefsTitle": "Tercihler",
+    "statusFlat": "Katlamak için sürgüyü kaydır · Yüzlere dokun",
+    "statusFolding": "Katlama %{pct} · Döndürmek için sürükle",
+    "statusValidClosed": "Kapandı · {slots}/{total} yüz çakışmasız",
+    "statusInvalidClosed": "Çakışma: {pairs} yüz ({missing} eksik)",
+    "statusInvalidPreview": "Dikkat: {pairs} yüz çakışıyor",
+    "pairCount": "Karşıt çift: {matched}/{total}",
+    "pairAdjacentWarn": "Komşu yüzler aynı renkte",
+    "pairAllMatched": "{total} çift tamamlandı",
+    "legendCut": "Kes",
+    "legendFold": "Katla",
+    "legendGlue": "Yapıştır",
+    "pdfWarning": "Bu açılım çakışır ve kapanmaz.",
+    "pdfSubtitleValid": "A4 Şablon · %100 ölçekte yazdır",
+    "pdfSubtitleInvalid": "Çakışma testi şablonu",
+    "netBadgeValid": "Geçerli",
+    "netBadgeInvalid": "Çakışma",
+    "netLabel_cube-01": "Haç (1-4-1)",
+    "netLabel_cube-02": "T Şekli (1-4-1)",
+    "netLabel_cube-03": "Kayık A (1-4-1)",
+    "netLabel_cube-04": "Kayık B (1-4-1)",
+    "netLabel_cube-05": "Çapraz (1-4-1)",
+    "netLabel_cube-06": "Basamak (1-4-1)",
+    "netLabel_cube-07": "Kanat A (2-3-1)",
+    "netLabel_cube-08": "Kanat B (2-3-1)",
+    "netLabel_cube-09": "Kanca (2-3-1)",
+    "netLabel_cube-10": "Merdiven (2-2-2)",
+    "netLabel_cube-11": "Çift sıra (3-3)",
+    "netLabel_decoy-01": "2×2 Blok",
+    "netLabel_decoy-02": "Aynı taraf",
+    "netLabel_decoy-03": "1×6 Şerit",
+    "netLabel_decoy-04": "3×2 Dikdörtgen",
+    "netLabel_cuboid-01": "Dikdörtgen Prizma",
+    "netLabel_prism-01": "Üçgen Prizma",
+    "helpIntro1": "**Katla ve döndür:** Sürgüyle 2D’den 3D’ye katlayın.",
+    "helpIntro2": "**Hataları gör:** 4 çakışan açılımı test edin.",
+    "helpIntro3": "**Karşı yüzler:** Yüzlere dokunup renklendirin.",
+    "helpIntro4": "**A4 PDF:** Kesik çizgili ve kulakçıklı şablon indirin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "ورشة شبكات المجسمات",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "share": "مشاركة الرابط",
+    "copied": "تم نسخ الرابط",
+    "copyFailed": "فشل النسخ",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "tabCube": "المكعب · 11",
+    "tabDecoy": "خاطئة · 4",
+    "tabOther": "متوازي ومنشور",
+    "foldLabel": "الطي",
+    "flat2d": "مسطح 2D",
+    "solid3d": "مغلق 3D",
+    "playFold": "تشغيل الحركة",
+    "pauseFold": "إيقاف مؤقت",
+    "resetView": "إعادة العرض",
+    "exportPdf": "طباعة PDF A4",
+    "pdfExported": "تم تنزيل PDF",
+    "pdfFailed": "فشل PDF",
+    "paintLabel": "تلوين الأوجه المتقابلة",
+    "colorBlue": "أزرق",
+    "colorTerracotta": "طيني",
+    "colorMoss": "طحلبي",
+    "colorAmber": "كهرماني",
+    "eraser": "ممحاة",
+    "clearColors": "مسح الألوان",
+    "colorsCleared": "تم مسح الألوان",
+    "undo": "تراجع",
+    "colorsRestored": "تمت استعادة الألوان",
+    "revealOpposites": "إظهار المتقابلة",
+    "showNumbers": "الأرقام",
+    "showTabs": "ألسنة اللصق",
+    "soundPref": "الصوت",
+    "prefsTitle": "التفضيلات",
+    "statusFlat": "اسحب الشريط للطي · المس الأوجه للتلوين",
+    "statusFolding": "طي {pct}% · اسحب للتدوير",
+    "statusValidClosed": "مغلق · {slots}/{total} أوجه بلا تداخل",
+    "statusInvalidClosed": "تداخل: الأوجه {pairs} (ناقص {missing})",
+    "statusInvalidPreview": "تنبيه: الأوجه {pairs} تتداخل",
+    "pairCount": "الأزواج المتقابلة: {matched}/{total}",
+    "pairAdjacentWarn": "وجهان متجاوران بنفس اللون",
+    "pairAllMatched": "اكتملت {total} أزواج",
+    "legendCut": "قص",
+    "legendFold": "طي",
+    "legendGlue": "لصق",
+    "pdfWarning": "تتداخل هذه الشبكة ولا تُغلق كمكعب.",
+    "pdfSubtitleValid": "نموذج A4 · طباعة بحجم 100%",
+    "pdfSubtitleInvalid": "ورقة اختبار التداخل",
+    "netBadgeValid": "صحيح",
+    "netBadgeInvalid": "تداخل",
+    "netLabel_cube-01": "صليب (1-4-1)",
+    "netLabel_cube-02": "حرف T (1-4-1)",
+    "netLabel_cube-03": "منحاز أ (1-4-1)",
+    "netLabel_cube-04": "منحاز ب (1-4-1)",
+    "netLabel_cube-05": "قطري (1-4-1)",
+    "netLabel_cube-06": "مدرج (1-4-1)",
+    "netLabel_cube-07": "جناح أ (2-3-1)",
+    "netLabel_cube-08": "جناح ب (2-3-1)",
+    "netLabel_cube-09": "خطاف (2-3-1)",
+    "netLabel_cube-10": "درج (2-2-2)",
+    "netLabel_cube-11": "صف مزدوج (3-3)",
+    "netLabel_decoy-01": "مربع 2×2",
+    "netLabel_decoy-02": "نفس الجهة",
+    "netLabel_decoy-03": "شريط 1×6",
+    "netLabel_decoy-04": "مستطيل 3×2",
+    "netLabel_cuboid-01": "متوازي مستطيلات",
+    "netLabel_prism-01": "منشور ثلاثي",
+    "helpIntro1": "**الطي والدوران:** حرّك الشريط لطي الشبكة من 2D إلى 3D.",
+    "helpIntro2": "**اكتشف الأخطاء:** جرّب الشبكات الأربع المتداخلة.",
+    "helpIntro3": "**الأوجه المتقابلة:** لوّن الأوجه المتقابلة بنفس اللون.",
+    "helpIntro4": "**PDF A4:** أنشئ نموذجًا للطباعة مع ألسنة لصق."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "नेट फ़ोल्ड कार्यशाला",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "share": "लिंक साझा करें",
+    "copied": "लिंक कॉपी हुआ",
+    "copyFailed": "कॉपी विफल",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "tabCube": "घन · 11",
+    "tabDecoy": "त्रुटि · 4",
+    "tabOther": "घनाभ व प्रिज्म",
+    "foldLabel": "मोड़ें",
+    "flat2d": "2D सपाट",
+    "solid3d": "3D बंद",
+    "playFold": "एनिमेशन चलाएँ",
+    "pauseFold": "रोकें",
+    "resetView": "दृश्य रीसेट",
+    "exportPdf": "A4 PDF प्रिंट करें",
+    "pdfExported": "PDF डाउनलोड हुआ",
+    "pdfFailed": "PDF विफल",
+    "paintLabel": "विपरीत फलक रंगें",
+    "colorBlue": "नीला",
+    "colorTerracotta": "मिट्टी",
+    "colorMoss": "काई",
+    "colorAmber": "अंबर",
+    "eraser": "रबर",
+    "clearColors": "रंग हटाएँ",
+    "colorsCleared": "रंग साफ़ किए गए",
+    "undo": "पूर्ववत करें",
+    "colorsRestored": "रंग पुनर्स्थापित किए गए",
+    "revealOpposites": "विपरीत दिखाएँ",
+    "showNumbers": "संख्या",
+    "showTabs": "गोंद पट्टी",
+    "soundPref": "ध्वनि",
+    "prefsTitle": "पसंद",
+    "statusFlat": "मोड़ने के लिए स्लाइडर खींचें · रंगने हेतु टैप करें",
+    "statusFolding": "मोड़ना {pct}% · घुमाने के लिए खींचें",
+    "statusValidClosed": "बंद · {slots}/{total} फलक बिना ओवरलैप",
+    "statusInvalidClosed": "ओवरलैप: फलक {pairs} ({missing} कम)",
+    "statusInvalidPreview": "ध्यान दें: फलक {pairs} टकराते हैं",
+    "pairCount": "विपरीत जोड़े: {matched}/{total}",
+    "pairAdjacentWarn": "सटे हुए फलक एक ही रंग के हैं",
+    "pairAllMatched": "{total} जोड़े पूरे हुए",
+    "legendCut": "काटें",
+    "legendFold": "मोड़ें",
+    "legendGlue": "चिपकाएँ",
+    "pdfWarning": "यह नेट मुड़ने पर ओवरलैप होता है।",
+    "pdfSubtitleValid": "A4 शीट · 100% पर प्रिंट करें",
+    "pdfSubtitleInvalid": "ओवरलैप परीक्षण शीट",
+    "netBadgeValid": "सही",
+    "netBadgeInvalid": "गलत",
+    "netLabel_cube-01": "क्रॉस (1-4-1)",
+    "netLabel_cube-02": "T आकार (1-4-1)",
+    "netLabel_cube-03": "ऑफ़सेट A (1-4-1)",
+    "netLabel_cube-04": "ऑफ़सेट B (1-4-1)",
+    "netLabel_cube-05": "विकर्ण (1-4-1)",
+    "netLabel_cube-06": "सीढ़ी क्रॉस (1-4-1)",
+    "netLabel_cube-07": "पंख A (2-3-1)",
+    "netLabel_cube-08": "पंख B (2-3-1)",
+    "netLabel_cube-09": "हुक (2-3-1)",
+    "netLabel_cube-10": "सीढ़ी (2-2-2)",
+    "netLabel_cube-11": "दोहरी पंक्ति (3-3)",
+    "netLabel_decoy-01": "2×2 ब्लॉक",
+    "netLabel_decoy-02": "एक ही ओर",
+    "netLabel_decoy-03": "1×6 पट्टी",
+    "netLabel_decoy-04": "3×2 आयत",
+    "netLabel_cuboid-01": "घनाभ",
+    "netLabel_prism-01": "त्रिभुजाकार प्रिज्म",
+    "helpIntro1": "**मोड़ें और घुमाएँ:** स्लाइडर से 2D को 3D में मोड़ें।",
+    "helpIntro2": "**गलती देखें:** 4 ओवरलैप होने वाले नेट आज़माएँ।",
+    "helpIntro3": "**विपरीत फलक:** फलक पर टैप कर रंग भरें।",
+    "helpIntro4": "**A4 PDF:** ऑफ़लाइन प्रिंट शीट बनाएँ।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "নেট ভাঁজ কর্মশালা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "share": "লিঙ্ক শেয়ার",
+    "copied": "লিঙ্ক কপি হয়েছে",
+    "copyFailed": "কপি ব্যর্থ",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "tabCube": "ঘনক · 11",
+    "tabDecoy": "ভুল · 4",
+    "tabOther": "আয়তঘন ও প্রিজম",
+    "foldLabel": "ভাঁজ",
+    "flat2d": "2D সমতল",
+    "solid3d": "3D বন্ধ",
+    "playFold": "চালান",
+    "pauseFold": "বিরতি",
+    "resetView": "ভিউ রিসেট",
+    "exportPdf": "A4 PDF প্রিন্ট",
+    "pdfExported": "PDF ডাউনলোড হয়েছে",
+    "pdfFailed": "PDF ব্যর্থ",
+    "paintLabel": "বিপরীত তল রঙ করুন",
+    "colorBlue": "নীল",
+    "colorTerracotta": "মাটি",
+    "colorMoss": "শ্যাওলা",
+    "colorAmber": "অ্যাম্বার",
+    "eraser": "ইরেজার",
+    "clearColors": "রঙ মুছুন",
+    "colorsCleared": "রং মুছে ফেলা হয়েছে",
+    "undo": "পূর্বাবস্থায় ফেরান",
+    "colorsRestored": "রং পুনরুদ্ধার করা হয়েছে",
+    "revealOpposites": "বিপরীত দেখান",
+    "showNumbers": "সংখ্যা",
+    "showTabs": "আঠার প্রান্ত",
+    "soundPref": "শব্দ",
+    "prefsTitle": "পছন্দ",
+    "statusFlat": "স্লাইডার টেনে ভাঁজ করুন · তলে ট্যাপ করে রঙ দিন",
+    "statusFolding": "ভাঁজ {pct}% · ঘোরাতে টেনে আনুন",
+    "statusValidClosed": "সম্পূর্ণ · {slots}/{total} তল ওভারল্যাপ নেই",
+    "statusInvalidClosed": "ওভারল্যাপ: তল {pairs} ({missing} কম)",
+    "statusInvalidPreview": "সতর্কতা: তল {pairs} ধাক্কা খায়",
+    "pairCount": "জোড়া: {matched}/{total}",
+    "pairAdjacentWarn": "পাশাপাশি তলে একই রঙ",
+    "pairAllMatched": "{total} জোড়া সম্পূর্ণ",
+    "legendCut": "কাটুন",
+    "legendFold": "ভাঁজ",
+    "legendGlue": "আঠা",
+    "pdfWarning": "ভাঁজ করলে ওভারল্যাপ হয়।",
+    "pdfSubtitleValid": "A4 ছাঁচ · ১০০% স্কেলে প্রিন্ট",
+    "pdfSubtitleInvalid": "ওভারল্যাপ পরীক্ষার ছাঁচ",
+    "netBadgeValid": "সঠিক",
+    "netBadgeInvalid": "ওভারল্যাপ",
+    "netLabel_cube-01": "ক্রস (1-4-1)",
+    "netLabel_cube-02": "T (1-4-1)",
+    "netLabel_cube-03": "সরে যাওয়া A (1-4-1)",
+    "netLabel_cube-04": "সরে যাওয়া B (1-4-1)",
+    "netLabel_cube-05": "কর্ণ (1-4-1)",
+    "netLabel_cube-06": "ধাপ (1-4-1)",
+    "netLabel_cube-07": "ডানা A (2-3-1)",
+    "netLabel_cube-08": "ডানা B (2-3-1)",
+    "netLabel_cube-09": "হুক (2-3-1)",
+    "netLabel_cube-10": "সিঁড়ি (2-2-2)",
+    "netLabel_cube-11": "দুই সারি (3-3)",
+    "netLabel_decoy-01": "2×2 ব্লক",
+    "netLabel_decoy-02": "একই পাশে",
+    "netLabel_decoy-03": "1×6 ফালি",
+    "netLabel_decoy-04": "3×2 আয়তক্ষেত্র",
+    "netLabel_cuboid-01": "আয়তঘনক",
+    "netLabel_prism-01": "ত্রিভুজ প্রিজম",
+    "helpIntro1": "**ভাঁজ করুন:** স্লাইডার দিয়ে 2D থেকে 3D ভাঁজ করুন।",
+    "helpIntro2": "**ভুল দেখুন:** ৪টি ভুল নেট পরীক্ষা করুন।",
+    "helpIntro3": "**বিপরীত তল:** তলে ট্যাপ করে রঙ মেলান।",
+    "helpIntro4": "**A4 PDF:** অফলাইনে প্রিন্টযোগ্য ছাঁচ বানান।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Bengkel Jaring Bangun",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "share": "Bagikan tautan",
+    "copied": "Tautan disalin",
+    "copyFailed": "Gagal menyalin",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "tabCube": "Kubus · 11",
+    "tabDecoy": "Salah · 4",
+    "tabOther": "Balok & Prisma",
+    "foldLabel": "Lipat",
+    "flat2d": "2D Datar",
+    "solid3d": "3D Tutup",
+    "playFold": "Putar animasi",
+    "pauseFold": "Jeda",
+    "resetView": "Reset sudut",
+    "exportPdf": "Cetak PDF A4",
+    "pdfExported": "PDF A4 diunduh",
+    "pdfFailed": "Gagal buat PDF",
+    "paintLabel": "Tandai sisi berlawanan",
+    "colorBlue": "Biru",
+    "colorTerracotta": "Terakota",
+    "colorMoss": "Lumut",
+    "colorAmber": "Amber",
+    "eraser": "Penghapus",
+    "clearColors": "Hapus warna",
+    "colorsCleared": "Warna dihapus",
+    "undo": "Urungkan",
+    "colorsRestored": "Warna dipulihkan",
+    "revealOpposites": "Lihat pasangan",
+    "showNumbers": "Nomor",
+    "showTabs": "Lidah lem",
+    "soundPref": "Suara",
+    "prefsTitle": "Preferensi",
+    "statusFlat": "Geser untuk melipat · Ketuk sisi untuk mewarnai",
+    "statusFolding": "Melipat {pct}% · Seret untuk memutar",
+    "statusValidClosed": "Tertutup · {slots}/{total} sisi tanpa tumpuk",
+    "statusInvalidClosed": "Tumpuk: sisi {pairs} (kurang {missing})",
+    "statusInvalidPreview": "Perhatian: sisi {pairs} bertumpuk",
+    "pairCount": "Pasangan: {matched}/{total}",
+    "pairAdjacentWarn": "Sisi bersebelahan berwarna sama",
+    "pairAllMatched": "{total} pasangan selesai",
+    "legendCut": "Potong",
+    "legendFold": "Lipat",
+    "legendGlue": "Lem",
+    "pdfWarning": "Jaring ini bertumpuk saat dilipat.",
+    "pdfSubtitleValid": "Pola A4 · Cetak skala 100%",
+    "pdfSubtitleInvalid": "Uji tumpukan jaring",
+    "netBadgeValid": "Valid",
+    "netBadgeInvalid": "Tumpuk",
+    "netLabel_cube-01": "Salib (1-4-1)",
+    "netLabel_cube-02": "Bentuk T (1-4-1)",
+    "netLabel_cube-03": "Geser A (1-4-1)",
+    "netLabel_cube-04": "Geser B (1-4-1)",
+    "netLabel_cube-05": "Diagonal (1-4-1)",
+    "netLabel_cube-06": "Bertingkat (1-4-1)",
+    "netLabel_cube-07": "Sayap A (2-3-1)",
+    "netLabel_cube-08": "Sayap B (2-3-1)",
+    "netLabel_cube-09": "Kait (2-3-1)",
+    "netLabel_cube-10": "Tangga (2-2-2)",
+    "netLabel_cube-11": "Ganda (3-3)",
+    "netLabel_decoy-01": "Blok 2×2",
+    "netLabel_decoy-02": "Satu sisi",
+    "netLabel_decoy-03": "Pita 1×6",
+    "netLabel_decoy-04": "Persegi 3×2",
+    "netLabel_cuboid-01": "Balok",
+    "netLabel_prism-01": "Prisma segitiga",
+    "helpIntro1": "**Lipat & putar:** Geser kontrol untuk melipat 2D ke 3D.",
+    "helpIntro2": "**Cek salah:** Coba 4 jaring yang bertumpuk.",
+    "helpIntro3": "**Sisi berlawanan:** Warnai sisi untuk mencocokkan.",
+    "helpIntro4": "**PDF A4:** Buat pola cetak luring lengkap dengan lidah lem."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Xưởng Hình Khai Triển",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "share": "Chia sẻ",
+    "copied": "Đã sao chép",
+    "copyFailed": "Sao chép lỗi",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "tabCube": "Lập phương · 11",
+    "tabDecoy": "Bẫy sai · 4",
+    "tabOther": "Hộp & Lăng trụ",
+    "foldLabel": "Gấp",
+    "flat2d": "2D Phẳng",
+    "solid3d": "3D Khép",
+    "playFold": "Chạy hoạt ảnh",
+    "pauseFold": "Tạm dừng",
+    "resetView": "Đặt lại góc",
+    "exportPdf": "Xuất PDF A4",
+    "pdfExported": "Đã tải PDF A4",
+    "pdfFailed": "Lỗi xuất PDF",
+    "paintLabel": "Tô mặt đối diện",
+    "colorBlue": "Xanh",
+    "colorTerracotta": "Đất nung",
+    "colorMoss": "Rêu",
+    "colorAmber": "Hổ phách",
+    "eraser": "Tẩy",
+    "clearColors": "Xóa màu",
+    "colorsCleared": "Đã xóa màu",
+    "undo": "Hoàn tác",
+    "colorsRestored": "Đã khôi phục màu",
+    "revealOpposites": "Hiện mặt đối",
+    "showNumbers": "Số mặt",
+    "showTabs": "Mép dán",
+    "soundPref": "Âm thanh",
+    "prefsTitle": "Tùy chọn",
+    "statusFlat": "Kéo thanh trượt để gấp · Chạm mặt để tô màu",
+    "statusFolding": "Đang gấp {pct}% · Kéo để xoay",
+    "statusValidClosed": "Khép kín · {slots}/{total} mặt không trùng",
+    "statusInvalidClosed": "Trùng mặt: {pairs} (thiếu {missing})",
+    "statusInvalidPreview": "Lưu ý: mặt {pairs} bị trùng",
+    "pairCount": "Cặp đối diện: {matched}/{total}",
+    "pairAdjacentWarn": "Hai mặt kề nhau cùng màu",
+    "pairAllMatched": "Đã ghép đủ {total} cặp",
+    "legendCut": "Cắt",
+    "legendFold": "Gấp",
+    "legendGlue": "Mép dán",
+    "pdfWarning": "Hình này bị trùng khi gấp lại.",
+    "pdfSubtitleValid": "Mẫu A4 · In tỉ lệ 100%",
+    "pdfSubtitleInvalid": "Mẫu thử trùng mặt",
+    "netBadgeValid": "Đúng",
+    "netBadgeInvalid": "Trùng",
+    "netLabel_cube-01": "Chữ thập (1-4-1)",
+    "netLabel_cube-02": "Chữ T (1-4-1)",
+    "netLabel_cube-03": "Lệch A (1-4-1)",
+    "netLabel_cube-04": "Lệch B (1-4-1)",
+    "netLabel_cube-05": "Chéo (1-4-1)",
+    "netLabel_cube-06": "So le (1-4-1)",
+    "netLabel_cube-07": "Cánh A (2-3-1)",
+    "netLabel_cube-08": "Cánh B (2-3-1)",
+    "netLabel_cube-09": "Móc (2-3-1)",
+    "netLabel_cube-10": "Bậc thang (2-2-2)",
+    "netLabel_cube-11": "Hai hàng (3-3)",
+    "netLabel_decoy-01": "Khối 2×2",
+    "netLabel_decoy-02": "Cùng phía",
+    "netLabel_decoy-03": "Dải 1×6",
+    "netLabel_decoy-04": "Chữ nhật 3×2",
+    "netLabel_cuboid-01": "Hình hộp chữ nhật",
+    "netLabel_prism-01": "Lăng trụ tam giác",
+    "helpIntro1": "**Gấp & xoay:** Kéo thanh trượt để chuyển từ 2D sang 3D.",
+    "helpIntro2": "**Kiểm tra lỗi:** Thử 4 hình bị trùng khi gấp.",
+    "helpIntro3": "**Mặt đối diện:** Chạm vào mặt để tô màu đối chiếu.",
+    "helpIntro4": "**PDF A4:** Xuất bản in ngoại tuyến có nếp gấp và mép dán."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "เวิร์กช็อปรูปคลี่",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "share": "แชร์ลิงก์",
+    "copied": "คัดลอกแล้ว",
+    "copyFailed": "คัดลอกไม่สำเร็จ",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "tabCube": "ลูกบาศก์ · 11",
+    "tabDecoy": "กับดัก · 4",
+    "tabOther": "ปริซึม",
+    "foldLabel": "พับ",
+    "flat2d": "2D กางออก",
+    "solid3d": "3D ปิดสนิท",
+    "playFold": "เล่นแอนิเมชัน",
+    "pauseFold": "หยุด",
+    "resetView": "รีเซ็ตมุมมอง",
+    "exportPdf": "พิมพ์ PDF A4",
+    "pdfExported": "ดาวน์โหลด PDF แล้ว",
+    "pdfFailed": "สร้าง PDF ไม่สำเร็จ",
+    "paintLabel": "ระบายหน้าตรงข้าม",
+    "colorBlue": "น้ำเงิน",
+    "colorTerracotta": "ดินเผา",
+    "colorMoss": "มอส",
+    "colorAmber": "อำพัน",
+    "eraser": "ยางลบ",
+    "clearColors": "ล้างสี",
+    "colorsCleared": "ล้างสีแล้ว",
+    "undo": "เลิกทำ",
+    "colorsRestored": "กู้คืนสีแล้ว",
+    "revealOpposites": "แสดงคู่ตรงข้าม",
+    "showNumbers": "เลขหน้า",
+    "showTabs": "ลิ้นทากาว",
+    "soundPref": "เสียง",
+    "prefsTitle": "ตั้งค่า",
+    "statusFlat": "เลื่อนแถบเพื่อพับ · แตะหน้าเพื่อระบายสี",
+    "statusFolding": "พับ {pct}% · ลากเพื่อหมุน",
+    "statusValidClosed": "ปิดสนิท · {slots}/{total} หน้าไม่ซ้อนกัน",
+    "statusInvalidClosed": "ซ้อนทับ: หน้า {pairs} (ขาด {missing})",
+    "statusInvalidPreview": "ระวัง: หน้า {pairs} ชนกัน",
+    "pairCount": "คู่ตรงข้าม: {matched}/{total}",
+    "pairAdjacentWarn": "หน้าติดกันใช้สีเดียวกัน",
+    "pairAllMatched": "จับคู่ครบ {total} คู่แล้ว",
+    "legendCut": "ตัด",
+    "legendFold": "พับ",
+    "legendGlue": "ทากาว",
+    "pdfWarning": "รูปคลี่นี้ซ้อนทับเมื่อพับ",
+    "pdfSubtitleValid": "แบบ A4 · พิมพ์ 100%",
+    "pdfSubtitleInvalid": "แบบทดสอบการซ้อนทับ",
+    "netBadgeValid": "ถูกต้อง",
+    "netBadgeInvalid": "ซ้อน",
+    "netLabel_cube-01": "กากบาท (1-4-1)",
+    "netLabel_cube-02": "ตัว T (1-4-1)",
+    "netLabel_cube-03": "เยื้อง A (1-4-1)",
+    "netLabel_cube-04": "เยื้อง B (1-4-1)",
+    "netLabel_cube-05": "ทแยง (1-4-1)",
+    "netLabel_cube-06": "สลับ (1-4-1)",
+    "netLabel_cube-07": "ปีก A (2-3-1)",
+    "netLabel_cube-08": "ปีก B (2-3-1)",
+    "netLabel_cube-09": "ตะขอ (2-3-1)",
+    "netLabel_cube-10": "ขั้นบันได (2-2-2)",
+    "netLabel_cube-11": "สองแถว (3-3)",
+    "netLabel_decoy-01": "บล็อก 2×2",
+    "netLabel_decoy-02": "ด้านเดียวกัน",
+    "netLabel_decoy-03": "แถบ 1×6",
+    "netLabel_decoy-04": "สี่เหลี่ยม 3×2",
+    "netLabel_cuboid-01": "ทรงสี่เหลี่ยมมุมฉาก",
+    "netLabel_prism-01": "ปริซึมสามเหลี่ยม",
+    "helpIntro1": "**พับและหมุน:** เลื่อนแถบเพื่อพับจาก 2D เป็น 3D",
+    "helpIntro2": "**ทดสอบข้อผิดพลาด:** ลอง 4 รูปที่พับแล้วซ้อนกัน",
+    "helpIntro3": "**หน้าตรงข้าม:** แตะหน้าเพื่อระบายสีจับคู่",
+    "helpIntro4": "**PDF A4:** สร้างไฟล์พิมพ์พร้อมรอยพับและลิ้นทากาว"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure math engine for 2D <-> 3D polyhedron net folding, overlap detection,
+// opposite-face checking, and glue-tab pairing. Zero external dependencies.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NetFoldEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  const EPS = 1e-6;
+
+  // --- Vector / Matrix helpers ---
+  const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const vSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const vScale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const vDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const vCross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+  const vLen = a => Math.hypot(a[0], a[1], a[2]);
+  const vNorm = a => {
+    const l = vLen(a);
+    return l < EPS ? [0, 0, 0] : [a[0] / l, a[1] / l, a[2] / l];
+  };
+  const vDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  // Rotate point p around directed axis (a -> b) by angle (right-hand rule)
+  function rotateAroundAxis(p, a, b, angle) {
+    if (Math.abs(angle) < 1e-12) return [p[0], p[1], p[2]];
+    const u = vNorm(vSub(b, a));
+    const r = vSub(p, a);
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const uxR = vCross(u, r);
+    const uDotR = vDot(u, r);
+    const rotated = [
+      r[0] * c + uxR[0] * s + u[0] * uDotR * (1 - c),
+      r[1] * c + uxR[1] * s + u[1] * uDotR * (1 - c),
+      r[2] * c + uxR[2] * s + u[2] * uDotR * (1 - c)
+    ];
+    return vAdd(a, rotated);
+  }
+
+  function polyCenter(verts) {
+    let x = 0, y = 0, z = 0;
+    for (const v of verts) { x += v[0]; y += v[1]; z += v[2]; }
+    const n = verts.length || 1;
+    return [x / n, y / n, z / n];
+  }
+
+  function polyNormal(verts) {
+    const e1 = vSub(verts[1], verts[0]);
+    const e2 = vSub(verts[2], verts[0]);
+    return vNorm(vCross(e1, e2));
+  }
+
+  function pointDist2D(p1, p2) {
+    return Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
+  }
+
+  // Ensure consistent CCW winding in 2D plane (so normal points +Z).
+  function signedArea2D(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s / 2;
+  }
+
+  // Compute hinge rotation sign so a child face starting at z=0 folds UP toward +Z.
+  // Given parent's CCW edge from A to B (child sits on the RIGHT side of A->B in 2D,
+  // i.e. outside parent), rotating child around A->B by -angle lifts the child toward +Z.
+  // We verify explicitly with the child centroid!
+  function foldChildAngleSign(parentVerts2D, childVerts2D, a2D, b2D) {
+    const a3 = [a2D[0], a2D[1], 0];
+    const b3 = [b2D[0], b2D[1], 0];
+    const c = polyCenter(childVerts2D.map(p => [p[0], p[1], 0]));
+    const plus = rotateAroundAxis(c, a3, b3, 0.25);
+    const minus = rotateAroundAxis(c, a3, b3, -0.25);
+    return plus[2] >= minus[2] ? 1 : -1;
+  }
+
+  // --- Grid net builder (for unit cubes & decoys) ---
+  function buildGridNet(meta, cells) {
+    const map = new Map();
+    const faces = cells.map(([gx, gy], idx) => {
+      // Y goes down in screen coords, up in math coords; invert gy so visual matches grid.
+      const x = gx, y = -gy;
+      const verts = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+      const face = { id: idx, label: String(idx + 1), gx, gy, verts2D: verts, shape: 'square', w: 1, h: 1 };
+      map.set(gx + ',' + gy, idx);
+      return face;
+    });
+
+    // Pick a central root face (prefer grid cell closest to centroid)
+    const avgX = cells.reduce((s, c) => s + c[0], 0) / cells.length;
+    const avgY = cells.reduce((s, c) => s + c[1], 0) / cells.length;
+    let rootId = 0;
+    let bestD = Infinity;
+    cells.forEach(([gx, gy], idx) => {
+      const d = (gx - avgX) ** 2 + (gy - avgY) ** 2;
+      if (d < bestD) { bestD = d; rootId = idx; }
+    });
+
+    // BFS spanning tree of shared edges
+    const visited = new Set([rootId]);
+    const queue = [rootId];
+    const parentOf = new Map();
+    const childrenOf = new Map(faces.map(f => [f.id, []]));
+    const hinges = [];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    while (queue.length) {
+      const pid = queue.shift();
+      const pf = faces[pid];
+      for (const [dx, dy] of dirs) {
+        const key = (pf.gx + dx) + ',' + (pf.gy + dy);
+        if (!map.has(key)) continue;
+        const cid = map.get(key);
+        if (visited.has(cid)) continue;
+        visited.add(cid);
+        queue.push(cid);
+        const cf = faces[cid];
+        // Find shared edge (2 matching corners)
+        const shared = pf.verts2D.filter(pv => cf.verts2D.some(cv => pointDist2D(pv, cv) < EPS));
+        if (shared.length !== 2) continue;
+        const [a, b] = shared;
+        const sign = foldChildAngleSign(pf.verts2D, cf.verts2D, a, b);
+        const hinge = {
+          parent: pid,
+          child: cid,
+          a2D: a,
+          b2D: b,
+          angle: sign * (Math.PI / 2)
+        };
+        parentOf.set(cid, hinge);
+        childrenOf.get(pid).push(hinge);
+        hinges.push(hinge);
+      }
+    }
+
+    return finalizeNet({ ...meta, rootId, faces, hinges, parentOf, childrenOf, expectedFaces: 6, expectedOppositePairs: 3 });
+  }
+
+  // --- General polygon net builder (for Cuboid & Triangular Prism) ---
+  function buildPolyNet(meta, faceDefs, connections) {
+    const faces = faceDefs.map((d, idx) => {
+      const verts = d.verts2D.slice();
+      if (signedArea2D(verts) < 0) verts.reverse();
+      return {
+        id: idx,
+        label: String(idx + 1),
+        verts2D: verts,
+        shape: d.shape || 'poly',
+        group: d.group || ''
+      };
+    });
+
+    const parentOf = new Map();
+    const childrenOf = new Map(faces.map(f => [f.id, []]));
+    const hinges = [];
+
+    for (const conn of connections) {
+      const pf = faces[conn.parent];
+      const cf = faces[conn.child];
+      const shared = pf.verts2D.filter(pv => cf.verts2D.some(cv => pointDist2D(pv, cv) < 1e-4));
+      if (shared.length !== 2) {
+        throw Error(`Shared edge missing between ${conn.parent} and ${conn.child} in ${meta.id}`);
+      }
+      const [a, b] = shared;
+      const sign = foldChildAngleSign(pf.verts2D, cf.verts2D, a, b);
+      const hinge = {
+        parent: conn.parent,
+        child: conn.child,
+        a2D: a,
+        b2D: b,
+        angle: sign * conn.angle
+      };
+      parentOf.set(conn.child, hinge);
+      childrenOf.get(conn.parent).push(hinge);
+      hinges.push(hinge);
+    }
+
+    return finalizeNet({
+      ...meta,
+      rootId: meta.rootId ?? 0,
+      faces,
+      hinges,
+      parentOf,
+      childrenOf,
+      expectedFaces: meta.expectedFaces,
+      expectedOppositePairs: meta.expectedOppositePairs
+    });
+  }
+
+  // --- Compute 3D vertices for every face at fold parameter t in [0, 1] ---
+  function poseFaces(net, t) {
+    const clamped = Math.max(0, Math.min(1, t));
+    const posed = new Array(net.faces.length);
+
+    function applyChain(faceId, verts3D) {
+      let cur = faceId;
+      let out = verts3D;
+      while (net.parentOf.has(cur)) {
+        const h = net.parentOf.get(cur);
+        const a = [h.a2D[0], h.a2D[1], 0];
+        const b = [h.b2D[0], h.b2D[1], 0];
+        const ang = h.angle * clamped;
+        out = out.map(p => rotateAroundAxis(p, a, b, ang));
+        cur = h.parent;
+      }
+      return out;
+    }
+
+    for (const face of net.faces) {
+      const base = face.verts2D.map(p => [p[0], p[1], 0]);
+      posed[face.id] = applyChain(face.id, base);
+    }
+
+    // Center the posed model smoothly around origin (0,0,0) so camera orbit stays balanced.
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    for (const verts of posed) {
+      for (const [x, y, z] of verts) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+    }
+    const shift = [-(minX + maxX) / 2, -(minY + maxY) / 2, -(minZ + maxZ) / 2];
+    const centered = posed.map(verts => verts.map(p => [p[0] + shift[0], p[1] + shift[1], p[2] + shift[2]]));
+    return { verts3D: centered, shift, bounds3D: { minX, maxX, minY, maxY, minZ, maxZ } };
+  }
+
+  // --- Analyze overlaps & opposite faces at full fold (t = 1) ---
+  function analyzeFold(net, t = 1) {
+    const { verts3D } = poseFaces(net, t);
+    const centers = verts3D.map(polyCenter);
+    const normals = verts3D.map(polyNormal);
+
+    // Overlap pairs: two faces whose 3D centers nearly coincide
+    const overlaps = [];
+    const overlappingFaceIds = new Set();
+    const minDistThreshold = net.solid === 'prism' ? 0.22 : 0.18;
+    for (let i = 0; i < centers.length; i++) {
+      for (let j = i + 1; j < centers.length; j++) {
+        const d = vDist(centers[i], centers[j]);
+        if (d < minDistThreshold) {
+          overlaps.push([i, j]);
+          overlappingFaceIds.add(i);
+          overlappingFaceIds.add(j);
+        }
+      }
+    }
+
+    // Opposite pairs: for valid closed solids, faces with opposite normals and roughly parallel centers
+    const oppositePairs = [];
+    const used = new Set();
+    const isClosedNow = overlaps.length === 0 &&
+      (function () {
+        const s = [];
+        for (let k = 0; k < centers.length; k++) {
+          if (!s.some(p => vDist(p, centers[k]) < minDistThreshold)) s.push(centers[k]);
+        }
+        return Math.max(0, net.expectedFaces - s.length) === 0 && net.faces.length === net.expectedFaces;
+      })();
+    if (isClosedNow && t >= 0.999) {
+      for (let i = 0; i < centers.length; i++) {
+        if (used.has(i)) continue;
+        if (net.solid === 'prism' && net.faces[i].shape !== 'triangle') continue;
+        for (let j = i + 1; j < centers.length; j++) {
+          if (used.has(j)) continue;
+          if (net.solid === 'prism' && net.faces[j].shape !== 'triangle') continue;
+          const dot = vDot(normals[i], normals[j]);
+          if (dot < -0.95) {
+            const delta = vNorm(vSub(centers[j], centers[i]));
+            if (Math.abs(vDot(delta, normals[i])) > 0.95) {
+              oppositePairs.push([i, j]);
+              used.add(i);
+              used.add(j);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Robust distinct slot count
+    const slots = [];
+    for (let i = 0; i < centers.length; i++) {
+      if (!slots.some(s => vDist(s, centers[i]) < minDistThreshold)) slots.push(centers[i]);
+    }
+    const missingCount = Math.max(0, net.expectedFaces - slots.length);
+
+    return {
+      overlaps,
+      overlappingFaceIds,
+      occupiedSlots: slots.length,
+      missingCount,
+      oppositePairs,
+      closed: overlaps.length === 0 && missingCount === 0 && net.faces.length === net.expectedFaces
+    };
+  }
+
+  // --- Finalize net metadata: bounding box, free edges, glue tabs, opposite map ---
+  function finalizeNet(net) {
+    // 2D bounding box
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const f of net.faces) {
+      for (const [x, y] of f.verts2D) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    net.bounds2D = { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
+
+    // Collect hinge edges so we can separate fold lines from cut lines
+    const isSameEdge2D = (a1, b1, a2, b2) =>
+      (pointDist2D(a1, a2) < 1e-4 && pointDist2D(b1, b2) < 1e-4) ||
+      (pointDist2D(a1, b2) < 1e-4 && pointDist2D(b1, a2) < 1e-4);
+
+    const foldEdges = net.hinges.map(h => ({ a2D: h.a2D, b2D: h.b2D, parent: h.parent, child: h.child }));
+    const freeEdges = [];
+    const freeEdgeIndexByFace = [];
+
+    for (const f of net.faces) {
+      const n = f.verts2D.length;
+      const list = [];
+      for (let i = 0; i < n; i++) {
+        const a2D = f.verts2D[i];
+        const b2D = f.verts2D[(i + 1) % n];
+        const isHinge = foldEdges.some(he => isSameEdge2D(a2D, b2D, he.a2D, he.b2D));
+        if (!isHinge) {
+          const edge = { faceId: f.id, edgeIdx: i, a2D, b2D };
+          list.push(freeEdges.length);
+          freeEdges.push(edge);
+        }
+      }
+      freeEdgeIndexByFace.push(list);
+    }
+
+    // Compute full-fold analysis & opposite pairs
+    const fullPose = poseFaces(net, 1);
+    const fullAnalysis = analyzeFold(net, 1);
+    net.valid = fullAnalysis.closed;
+    net.analysisFull = fullAnalysis;
+    net.oppositePairs = fullAnalysis.oppositePairs;
+    net.oppositeOf = new Map();
+    for (const [a, b] of fullAnalysis.oppositePairs) {
+      net.oppositeOf.set(a, b);
+      net.oppositeOf.set(b, a);
+    }
+
+    // Compute glue tabs by matching free edges that meet at t = 1
+    // Compute 3D endpoints of every free edge
+    const free3D = freeEdges.map(e => {
+      const verts = fullPose.verts3D[e.faceId];
+      const n = verts.length;
+      return { a3: verts[e.edgeIdx], b3: verts[(e.edgeIdx + 1) % n] };
+    });
+
+    const isSameEdge3D = (e1, e2) =>
+      (vDist(e1.a3, e2.a3) < 0.025 && vDist(e1.b3, e2.b3) < 0.025) ||
+      (vDist(e1.a3, e2.b3) < 0.025 && vDist(e1.b3, e2.a3) < 0.025);
+
+    const paired = new Set();
+    const glueTabs = [];
+    // Compute outward normal in 2D for CCW face polygon
+    for (let i = 0; i < freeEdges.length; i++) {
+      if (paired.has(i)) continue;
+      let matchIdx = -1;
+      for (let j = i + 1; j < freeEdges.length; j++) {
+        if (paired.has(j)) continue;
+        if (freeEdges[i].faceId === freeEdges[j].faceId) continue;
+        if (isSameEdge3D(free3D[i], free3D[j])) {
+          matchIdx = j;
+          break;
+        }
+      }
+      if (matchIdx !== -1 || !net.valid) {
+        // For invalid decoy nets, still avoid doubling adjacent coplanar edges
+        const e = freeEdges[i];
+        if (matchIdx !== -1) {
+          paired.add(i);
+          paired.add(matchIdx);
+        }
+        if (matchIdx === -1) continue; // Only put glue tabs on real seam pairs
+        const dx = e.b2D[0] - e.a2D[0];
+        const dy = e.b2D[1] - e.a2D[1];
+        const len = Math.hypot(dx, dy);
+        if (len < EPS) continue;
+        // For CCW polygon, outward unit normal of edge A->B is (dy/len, -dx/len)
+        const nx = dy / len, ny = -dx / len;
+        const ux = dx / len, uy = dy / len;
+        const tabDepth = Math.min(0.24, len * 0.24);
+        const inset = Math.min(tabDepth * 0.85, len * 0.22);
+        const p0 = e.a2D;
+        const p1 = [e.a2D[0] + ux * inset + nx * tabDepth, e.a2D[1] + uy * inset + ny * tabDepth];
+        const p2 = [e.b2D[0] - ux * inset + nx * tabDepth, e.b2D[1] - uy * inset + ny * tabDepth];
+        const p3 = e.b2D;
+
+        // Avoid placing a tab if it overlaps another face interior in 2D
+        const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+        const hitsFace = net.faces.some(f => f.id !== e.faceId && pointInPoly2D(mid, f.verts2D));
+        if (hitsFace) {
+          // Try putting tab on the partner edge instead
+          const alt = freeEdges[matchIdx];
+          const adx = alt.b2D[0] - alt.a2D[0];
+          const ady = alt.b2D[1] - alt.a2D[1];
+          const alen = Math.hypot(adx, ady);
+          const anx = ady / alen, any = -adx / alen;
+          const aux = adx / alen, auy = ady / alen;
+          const ap1 = [alt.a2D[0] + aux * inset + anx * tabDepth, alt.a2D[1] + auy * inset + any * tabDepth];
+          const ap2 = [alt.b2D[0] - aux * inset + anx * tabDepth, alt.b2D[1] - auy * inset + any * tabDepth];
+          const amid = [(ap1[0] + ap2[0]) / 2, (ap1[1] + ap2[1]) / 2];
+          if (!net.faces.some(f => f.id !== alt.faceId && pointInPoly2D(amid, f.verts2D))) {
+            glueTabs.push({ faceId: alt.faceId, a2D: alt.a2D, b2D: alt.b2D, quad: [alt.a2D, ap1, ap2, alt.b2D] });
+          }
+        } else {
+          glueTabs.push({ faceId: e.faceId, a2D: p0, b2D: p3, quad: [p0, p1, p2, p3] });
+        }
+      }
+    }
+
+    // Recompute print bounds including glue tabs
+    let pMinX = minX, pMaxX = maxX, pMinY = minY, pMaxY = maxY;
+    for (const tab of glueTabs) {
+      for (const [x, y] of tab.quad) {
+        if (x < pMinX) pMinX = x; if (x > pMaxX) pMaxX = x;
+        if (y < pMinY) pMinY = y; if (y > pMaxY) pMaxY = y;
+      }
+    }
+
+    net.foldEdges = foldEdges;
+    net.freeEdges = freeEdges;
+    net.glueTabs = glueTabs;
+    net.printBounds2D = {
+      minX: pMinX, maxX: pMaxX, minY: pMinY, maxY: pMaxY,
+      width: pMaxX - pMinX, height: pMaxY - pMinY
+    };
+
+    // Check which 2D edges are shared between two faces without being hinges (slit / cut seams)
+    return net;
+  }
+
+  function pointInPoly2D(pt, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = ((yi > pt[1]) !== (yj > pt[1])) &&
+        (pt[0] < (xj - xi) * (pt[1] - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Canonical D4 signature for verifying uniqueness of the 11 cube nets
+  function canonicalGridSignature(cells) {
+    const norms = [];
+    for (let flip = 0; flip < 2; flip++) {
+      for (let rot = 0; rot < 4; rot++) {
+        const transformed = cells.map(([gx, gy]) => {
+          let x = flip ? -gx : gx;
+          let y = gy;
+          for (let r = 0; r < rot; r++) {
+            const nx = -y;
+            y = x;
+            x = nx;
+          }
+          return [x, y];
+        });
+        const minX = Math.min(...transformed.map(c => c[0]));
+        const minY = Math.min(...transformed.map(c => c[1]));
+        const sorted = transformed
+          .map(([x, y]) => [x - minX, y - minY])
+          .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+        norms.push(sorted.map(([x, y]) => x + ':' + y).join('|'));
+      }
+    }
+    norms.sort();
+    return norms[0];
+  }
+
+  // --- Build the complete library of 17 nets ---
+  function createLibrary() {
+    const list = [
+      // === 11 Valid Cube Nets ===
+      // 1-4-1 family (6)
+      buildGridNet({ id: 'cube-01', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C01' },
+        [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]]),
+      buildGridNet({ id: 'cube-02', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C02' },
+        [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2]]),
+      buildGridNet({ id: 'cube-03', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C03' },
+        [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]]),
+      buildGridNet({ id: 'cube-04', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C04' },
+        [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2]]),
+      buildGridNet({ id: 'cube-05', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C05' },
+        [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [3, 2]]),
+      buildGridNet({ id: 'cube-06', category: 'cube', solid: 'cube', family: '1-4-1', code: 'C06' },
+        [[1, 0], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2]]),
+      // 2-3-1 family (3)
+      buildGridNet({ id: 'cube-07', category: 'cube', solid: 'cube', family: '2-3-1', code: 'C07' },
+        [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [1, 2]]),
+      buildGridNet({ id: 'cube-08', category: 'cube', solid: 'cube', family: '2-3-1', code: 'C08' },
+        [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [2, 2]]),
+      buildGridNet({ id: 'cube-09', category: 'cube', solid: 'cube', family: '2-3-1', code: 'C09' },
+        [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1], [3, 2]]),
+      // 2-2-2 family (1)
+      buildGridNet({ id: 'cube-10', category: 'cube', solid: 'cube', family: '2-2-2', code: 'C10' },
+        [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]]),
+      // 3-3 family (1)
+      buildGridNet({ id: 'cube-11', category: 'cube', solid: 'cube', family: '3-3', code: 'C11' },
+        [[0, 0], [1, 0], [2, 0], [2, 1], [3, 1], [4, 1]]),
+
+      // === 4 Invalid / Decoy Cube Nets (guaranteed overlap when folded!) ===
+      buildGridNet({ id: 'decoy-01', category: 'decoy', solid: 'cube', family: 'invalid', code: 'X01' },
+        [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [3, 1]]), // 2x2 block ("田" shape)
+      buildGridNet({ id: 'decoy-02', category: 'decoy', solid: 'cube', family: 'invalid', code: 'X02' },
+        [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1]]), // Two wings on same side
+      buildGridNet({ id: 'decoy-03', category: 'decoy', solid: 'cube', family: 'invalid', code: 'X03' },
+        [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]), // 1x6 strip
+      buildGridNet({ id: 'decoy-04', category: 'decoy', solid: 'cube', family: 'invalid', code: 'X04' },
+        [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]])  // 3x2 rectangle
+    ];
+
+    // === Cuboid Example (1-4-1 rectangular prism) ===
+    // Dimensions: L = 1.45 (front/back width), W = 0.92 (side width), H = 0.68 (body height)
+    const L = 1.45, W = 0.92, H = 0.68;
+    const rect = (x0, y0, w, h, group) => ({
+      shape: 'rect',
+      group,
+      verts2D: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]]
+    });
+    list.push(buildPolyNet(
+      { id: 'cuboid-01', category: 'other', solid: 'cuboid', family: '1-4-1', code: 'B01', rootId: 1, expectedFaces: 6, expectedOppositePairs: 3 },
+      [
+        rect(0, 0, W, H, 'side'),                 // 0: Left side (W x H)
+        rect(W, 0, L, H, 'front'),                // 1: Front (L x H) [root]
+        rect(W + L, 0, W, H, 'side'),             // 2: Right side (W x H)
+        rect(W + L + W, 0, L, H, 'front'),        // 3: Back (L x H)
+        rect(W, H, L, W, 'base'),                 // 4: Top (L x W)
+        rect(W, -W, L, W, 'base')                 // 5: Bottom (L x W)
+      ],
+      [
+        { parent: 1, child: 0, angle: Math.PI / 2 },
+        { parent: 1, child: 2, angle: Math.PI / 2 },
+        { parent: 2, child: 3, angle: Math.PI / 2 },
+        { parent: 1, child: 4, angle: Math.PI / 2 },
+        { parent: 1, child: 5, angle: Math.PI / 2 }
+      ]
+    ));
+
+    // === Triangular Prism Example (equilateral bases, 3 rectangular sides) ===
+    const S = 1.05; // Equilateral triangle side length
+    const PL = 1.42; // Prism length (height of rectangular side)
+    const triH = S * Math.sqrt(3) / 2;
+    list.push(buildPolyNet(
+      { id: 'prism-01', category: 'other', solid: 'prism', family: '3-side', code: 'T01', rootId: 1, expectedFaces: 5, expectedOppositePairs: 1 },
+      [
+        rect(0, 0, S, PL, 'side'),                // 0: Left rectangle
+        rect(S, 0, S, PL, 'side'),                // 1: Center rectangle [root]
+        rect(2 * S, 0, S, PL, 'side'),            // 2: Right rectangle
+        { shape: 'triangle', group: 'base', verts2D: [[S, PL], [2 * S, PL], [1.5 * S, PL + triH]] },  // 3: Top triangle
+        { shape: 'triangle', group: 'base', verts2D: [[S, 0], [1.5 * S, -triH], [2 * S, 0]] }         // 4: Bottom triangle
+      ],
+      [
+        { parent: 1, child: 0, angle: (2 * Math.PI) / 3 },
+        { parent: 1, child: 2, angle: (2 * Math.PI) / 3 },
+        { parent: 1, child: 3, angle: Math.PI / 2 },
+        { parent: 1, child: 4, angle: Math.PI / 2 }
+      ]
+    ));
+
+    return list;
+  }
+
+  const LIBRARY = createLibrary();
+  const BY_ID = new Map(LIBRARY.map(n => [n.id, n]));
+
+  return {
+    LIBRARY,
+    BY_ID,
+    poseFaces,
+    analyzeFold,
+    polyCenter,
+    polyNormal,
+    pointInPoly2D,
+    canonicalGridSignature,
+    vAdd, vSub, vScale, vDot, vCross, vLen, vNorm, vDist
+  };
+});
+</script>
+<script>
+'use strict';
+
+// Pure JS A4 Vector PDF 1.4 generator for printable cut-and-fold templates.
+// Zero external dependencies. Supports cut lines, dashed mountain folds,
+// angled glue tabs with hatch marks, optional tinted face colors, scale bar,
+// and an optional rasterized header banner (for crisp CJK / multilingual titles).
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NetFoldPDF = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  const MM_TO_PT = 72 / 25.4;
+
+  function hexToRgb01(hex) {
+    const clean = (hex || '').replace('#', '');
+    if (clean.length !== 6) return [0.96, 0.95, 0.92];
+    return [
+      parseInt(clean.slice(0, 2), 16) / 255,
+      parseInt(clean.slice(2, 4), 16) / 255,
+      parseInt(clean.slice(4, 6), 16) / 255
+    ];
+  }
+
+  // Blend color lightly onto white paper so home inkjet printing stays crisp & economical
+  function tintColor(hex, alpha = 0.24) {
+    const [r, g, b] = hexToRgb01(hex);
+    return [
+      1 - (1 - r) * alpha,
+      1 - (1 - g) * alpha,
+      1 - (1 - b) * alpha
+    ];
+  }
+
+  const fmt = n => n.toFixed(2);
+  const rgbFill = ([r, g, b]) => `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg`;
+  const rgbStroke = ([r, g, b]) => `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} RG`;
+
+  function escapePdfText(str) {
+    return String(str || '')
+      .replace(/[^\x20-\x7E]/g, ' ')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+  }
+
+  function encodeLatin1Bytes(str) {
+    const bytes = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i) & 0xff;
+    return bytes;
+  }
+
+  function concatBytes(chunks) {
+    let total = 0;
+    for (const c of chunks) total += c.length;
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) {
+      out.set(c, offset);
+      offset += c.length;
+    }
+    return out;
+  }
+
+  // Optional browser-only canvas banner to render Unicode/CJK title cleanly inside PDF
+  function renderHeaderImage(title, subtitle, widthPt) {
+    if (typeof document === 'undefined') return null;
+    try {
+      const scale = 3;
+      const wPx = Math.round(widthPt * scale);
+      const hPx = Math.round(44 * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = wPx;
+      canvas.height = hPx;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, wPx, hPx);
+      ctx.fillStyle = '#222b24';
+      ctx.font = `600 ${Math.round(16 * scale)}px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(title, 0, Math.round(2 * scale));
+      ctx.fillStyle = '#5c685f';
+      ctx.font = `400 ${Math.round(9.5 * scale)}px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`;
+      ctx.fillText(subtitle, 0, Math.round(24 * scale));
+      // Subtle rule at bottom
+      ctx.fillStyle = '#cfd4cc';
+      ctx.fillRect(0, hPx - Math.round(1 * scale), wPx, Math.round(0.8 * scale));
+
+      const img = ctx.getImageData(0, 0, wPx, hPx).data;
+      const rgb = new Uint8Array(wPx * hPx * 3);
+      for (let i = 0, j = 0; i < img.length; i += 4, j += 3) {
+        rgb[j] = img[i];
+        rgb[j + 1] = img[i + 1];
+        rgb[j + 2] = img[i + 2];
+      }
+      return { width: wPx, height: hPx, widthPt, heightPt: 44, rgb };
+    } catch {
+      return null;
+    }
+  }
+
+  function renderLegendImage(legendText, widthPt) {
+    if (typeof document === 'undefined') return null;
+    try {
+      const scale = 3;
+      const wPx = Math.round(widthPt * scale);
+      const hPx = Math.round(18 * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = wPx;
+      canvas.height = hPx;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, wPx, hPx);
+      ctx.fillStyle = '#4e5951';
+      ctx.font = `400 ${Math.round(8.2 * scale)}px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(legendText, 0, hPx / 2);
+      const img = ctx.getImageData(0, 0, wPx, hPx).data;
+      const rgb = new Uint8Array(wPx * hPx * 3);
+      for (let i = 0, j = 0; i < img.length; i += 4, j += 3) {
+        rgb[j] = img[i];
+        rgb[j + 1] = img[i + 1];
+        rgb[j + 2] = img[i + 2];
+      }
+      return { width: wPx, height: hPx, widthPt, heightPt: 18, rgb };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildPdfBytes(net, options = {}) {
+    const faceColors = options.faceColors || [];
+    const palette = options.palette || ['#4a6fa5', '#c26d4a', '#4c7c63', '#c79a3b'];
+    const showNumbers = options.showNumbers !== false;
+    const showTabs = options.showTabs !== false;
+    const title = options.title || `Net Fold — ${net.code}`;
+    const subtitle = options.subtitle || (net.valid ? 'A4 Cut & Fold Template' : 'Overlap Test Template (Invalid Net)');
+    const legendCut = options.legendCut || 'Cut';
+    const legendFold = options.legendFold || 'Fold (dashed)';
+    const legendGlue = options.legendGlue || 'Glue tab';
+    const warningNote = options.warningNote || 'Note: This net overlaps when folded and cannot close cleanly.';
+
+    const pb = showTabs ? net.printBounds2D : net.bounds2D;
+    // Choose orientation automatically to maximize scale on A4
+    const landscape = pb.width > pb.height * 1.15;
+    const pageW = (landscape ? 297 : 210) * MM_TO_PT;
+    const pageH = (landscape ? 210 : 297) * MM_TO_PT;
+    const margin = 16 * MM_TO_PT;
+    const headerH = 50;
+    const footerH = 44;
+
+    const availW = pageW - margin * 2;
+    const availH = pageH - margin * 2 - headerH - footerH;
+
+    // Fit net nicely; cap unit edge at 46 mm so cubes stay crisp & sturdy for kids' hands
+    const maxUnitPt = 46 * MM_TO_PT;
+    const scalePt = Math.min(availW / Math.max(pb.width, 0.1), availH / Math.max(pb.height, 0.1), maxUnitPt);
+    const drawW = pb.width * scalePt;
+    const drawH = pb.height * scalePt;
+    const originX = margin + (availW - drawW) / 2 - pb.minX * scalePt;
+    const originY = margin + footerH + (availH - drawH) / 2 - pb.minY * scalePt;
+
+    const tx = x => originX + x * scalePt;
+    const ty = y => originY + y * scalePt;
+
+    const unitMm = Math.round(scalePt / MM_TO_PT);
+    const barPt = unitMm * MM_TO_PT;
+    const barX = pageW - margin - barPt;
+    const legendStartX = margin + (showTabs ? 78 : 56);
+    const legendMaxW = Math.max(100, barX - legendStartX - 12);
+    const legendLine = showTabs
+      ? `${legendCut}   ·   ${legendFold}   ·   ${legendGlue}`
+      : `${legendCut}   ·   ${legendFold}`;
+
+    const ops = [];
+    // White page background (clean for printers)
+    ops.push('1 1 1 rg');
+    ops.push(`0 0 ${fmt(pageW)} ${fmt(pageH)} re f`);
+
+    // Header banner (high-res canvas image in browser, pure ASCII text fallback in Node)
+    const headerBanner = options.useBanner === false ? null : renderHeaderImage(title, subtitle, availW);
+    const legendBanner = options.useBanner === false ? null : renderLegendImage(legendLine, legendMaxW);
+
+    const images = [];
+    if (headerBanner) {
+      images.push({ name: 'Im1', ...headerBanner });
+      ops.push('q');
+      ops.push(`${fmt(headerBanner.widthPt)} 0 0 ${fmt(headerBanner.heightPt)} ${fmt(margin)} ${fmt(pageH - margin - headerBanner.heightPt)} cm`);
+      ops.push('/Im1 Do');
+      ops.push('Q');
+    } else {
+      ops.push('BT /F2 15 Tf 0.13 0.17 0.14 rg');
+      ops.push(`${fmt(margin)} ${fmt(pageH - margin - 18)} Td (${escapePdfText(title)}) Tj ET`);
+      ops.push('BT /F1 9.5 Tf 0.36 0.41 0.37 rg');
+      ops.push(`${fmt(margin)} ${fmt(pageH - margin - 34)} Td (${escapePdfText(subtitle)}) Tj ET`);
+      ops.push('0.78 0.80 0.77 RG 0.6 w');
+      ops.push(`${fmt(margin)} ${fmt(pageH - margin - 44)} m ${fmt(pageW - margin)} ${fmt(pageH - margin - 44)} l S`);
+    }
+
+    // 1. Glue tabs (drawn first beneath face borders so cut lines stay razor sharp)
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
+      for (const tab of net.glueTabs) {
+        const q = tab.quad.map(p => [tx(p[0]), ty(p[1])]);
+        // Soft warm gray tint
+        ops.push('0.925 0.918 0.890 rg');
+        ops.push(`${fmt(q[0][0])} ${fmt(q[0][1])} m ${fmt(q[1][0])} ${fmt(q[1][1])} l ${fmt(q[2][0])} ${fmt(q[2][1])} l ${fmt(q[3][0])} ${fmt(q[3][1])} l h f`);
+
+        // Diagonal subtle glue hatch lines clipped inside the trapezoid
+        ops.push('q');
+        ops.push(`${fmt(q[0][0])} ${fmt(q[0][1])} m ${fmt(q[1][0])} ${fmt(q[1][1])} l ${fmt(q[2][0])} ${fmt(q[2][1])} l ${fmt(q[3][0])} ${fmt(q[3][1])} l h W n`);
+        ops.push('0.74 0.73 0.69 RG 0.45 w');
+        const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const span = (maxY - minY) + (maxX - minX);
+        for (let d = -span; d <= span; d += 5.5) {
+          ops.push(`${fmt(minX + d)} ${fmt(minY - 2)} m ${fmt(minX + d + (maxY - minY) + 4)} ${fmt(maxY + 2)} l S`);
+        }
+        ops.push('Q');
+
+        // Tab outer cut contour
+        ops.push('0.35 0.38 0.36 RG 0.7 w [] 0 d');
+        ops.push(`${fmt(q[0][0])} ${fmt(q[0][1])} m ${fmt(q[1][0])} ${fmt(q[1][1])} l ${fmt(q[2][0])} ${fmt(q[2][1])} l ${fmt(q[3][0])} ${fmt(q[3][1])} l S`);
+      }
+    }
+
+    // 2. Face fills (light tinted color or crisp paper white)
+    const overlapSet = net.analysisFull?.overlappingFaceIds || new Set();
+    for (const face of net.faces) {
+      const pts = face.verts2D.map(p => [tx(p[0]), ty(p[1])]);
+      const colorIdx = faceColors[face.id];
+      if (Number.isInteger(colorIdx) && colorIdx >= 0 && palette[colorIdx]) {
+        ops.push(rgbFill(tintColor(palette[colorIdx], 0.25)));
+      } else if (!net.valid && overlapSet.has(face.id)) {
+        ops.push('0.975 0.905 0.895 rg');
+      } else {
+        ops.push('0.996 0.994 0.985 rg');
+      }
+      ops.push(`${fmt(pts[0][0])} ${fmt(pts[0][1])} m`);
+      for (let i = 1; i < pts.length; i++) ops.push(`${fmt(pts[i][0])} ${fmt(pts[i][1])} l`);
+      ops.push('h f');
+    }
+
+    // 3. Free edges = solid cut lines
+    ops.push('0.14 0.17 0.14 RG 1.05 w [] 0 d 1 J 1 j');
+    for (const e of net.freeEdges) {
+      ops.push(`${fmt(tx(e.a2D[0]))} ${fmt(ty(e.a2D[1]))} m ${fmt(tx(e.b2D[0]))} ${fmt(ty(e.b2D[1]))} l S`);
+    }
+
+    // 4. Glue tab base seams + Internal hinges = dashed mountain fold lines
+    ops.push('0.28 0.39 0.33 RG 0.8 w [4.5 3.2] 0 d');
+    for (const h of net.foldEdges) {
+      ops.push(`${fmt(tx(h.a2D[0]))} ${fmt(ty(h.a2D[1]))} m ${fmt(tx(h.b2D[0]))} ${fmt(ty(h.b2D[1]))} l S`);
+    }
+    if (showTabs && net.glueTabs && net.glueTabs.length) {
+      ops.push('0.40 0.44 0.40 RG 0.7 w [3 2.5] 0 d');
+      for (const tab of net.glueTabs) {
+        ops.push(`${fmt(tx(tab.a2D[0]))} ${fmt(ty(tab.a2D[1]))} m ${fmt(tx(tab.b2D[0]))} ${fmt(ty(tab.b2D[1]))} l S`);
+      }
+    }
+    ops.push('[] 0 d');
+
+    // 5. Face numbers & subtle inner border for overlapped decoy faces
+    for (const face of net.faces) {
+      if (!net.valid && overlapSet.has(face.id)) {
+        const pts = face.verts2D.map(p => [tx(p[0]), ty(p[1])]);
+        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+        const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        ops.push('0.70 0.25 0.20 RG 0.65 w [2 2] 0 d');
+        ops.push(`${fmt(cx + (pts[0][0] - cx) * 0.82)} ${fmt(cy + (pts[0][1] - cy) * 0.82)} m`);
+        for (let i = 1; i < pts.length; i++) {
+          ops.push(`${fmt(cx + (pts[i][0] - cx) * 0.82)} ${fmt(cy + (pts[i][1] - cy) * 0.82)} l`);
+        }
+        ops.push('h S [] 0 d');
+      }
+      if (showNumbers) {
+        const pts = face.verts2D.map(p => [tx(p[0]), ty(p[1])]);
+        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+        const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        const fs = Math.max(10, Math.min(18, scalePt * 0.22));
+        ops.push(`BT /F2 ${fmt(fs)} Tf 0.20 0.25 0.21 rg`);
+        const xOff = face.label.length > 1 ? fs * 0.55 : fs * 0.28;
+        ops.push(`${fmt(cx - xOff)} ${fmt(cy - fs * 0.34)} Td (${escapePdfText(face.label)}) Tj ET`);
+      }
+    }
+
+    // 6. Footer visual legend swatches + real millimeter scale bar + attribution
+    const fy = margin + 12;
+    ops.push('0.78 0.80 0.77 RG 0.6 w');
+    ops.push(`${fmt(margin)} ${fmt(margin + 36)} m ${fmt(pageW - margin)} ${fmt(margin + 36)} l S`);
+
+    // Mini line swatches
+    const swY = margin + 23;
+    ops.push('0.14 0.17 0.14 RG 1.1 w [] 0 d');
+    ops.push(`${fmt(margin)} ${fmt(swY)} m ${fmt(margin + 20)} ${fmt(swY)} l S`);
+    ops.push('0.28 0.39 0.33 RG 0.85 w [3.5 2.5] 0 d');
+    ops.push(`${fmt(margin + 28)} ${fmt(swY)} m ${fmt(margin + 48)} ${fmt(swY)} l S`);
+    if (showTabs) {
+      ops.push('[] 0 d 0.90 0.89 0.86 rg');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re f`);
+      ops.push('0.35 0.38 0.36 RG 0.5 w');
+      ops.push(`${fmt(margin + 56)} ${fmt(swY - 3)} 16 6 re S`);
+    } else {
+      ops.push('[] 0 d');
+    }
+
+    if (legendBanner) {
+      images.push({ name: 'Im2', ...legendBanner });
+      ops.push('q');
+      ops.push(`${fmt(legendBanner.widthPt)} 0 0 ${fmt(legendBanner.heightPt)} ${fmt(legendStartX)} ${fmt(swY - legendBanner.heightPt / 2)} cm`);
+      ops.push('/Im2 Do');
+      ops.push('Q');
+    } else {
+      const asciiLegend = showTabs ? `${legendCut} | ${legendFold} | ${legendGlue}` : `${legendCut} | ${legendFold}`;
+      ops.push('BT /F1 8 Tf 0.30 0.35 0.31 rg');
+      ops.push(`${fmt(legendStartX)} ${fmt(swY - 3)} Td (${escapePdfText(asciiLegend)}) Tj ET`);
+    }
+
+    // Physical scale bar (shows exact length of 1 net unit in mm)
+    ops.push('0.22 0.27 0.23 RG 0.9 w');
+    ops.push(`${fmt(barX)} ${fmt(swY)} m ${fmt(barX + barPt)} ${fmt(swY)} l S`);
+    ops.push(`${fmt(barX)} ${fmt(swY - 3.5)} m ${fmt(barX)} ${fmt(swY + 3.5)} l S`);
+    ops.push(`${fmt(barX + barPt)} ${fmt(swY - 3.5)} m ${fmt(barX + barPt)} ${fmt(swY + 3.5)} l S`);
+    const scaleText = `1 unit = ${unitMm} mm  |  net-fold ${escapePdfText(options.version || '')} by TaiOne`;
+    const estScaleTextW = scaleText.length * 4.15;
+    const scaleTextX = Math.max(margin + 190, Math.min(barX, pageW - margin - estScaleTextW));
+    ops.push('BT /F1 7.5 Tf 0.32 0.37 0.33 rg');
+    ops.push(`${fmt(scaleTextX)} ${fmt(fy - 3)} Td (${scaleText}) Tj ET`);
+
+    if (!net.valid) {
+      ops.push('BT /F1 8 Tf 0.65 0.22 0.18 rg');
+      ops.push(`${fmt(margin)} ${fmt(fy - 3)} Td (${escapePdfText(warningNote)}) Tj ET`);
+    } else {
+      ops.push('BT /F1 7.5 Tf 0.42 0.47 0.43 rg');
+      ops.push(`${fmt(margin)} ${fmt(fy - 3)} Td (Print at 100% scale / Actual size for crisp alignment.) Tj ET`);
+    }
+
+    const contentStream = ops.join('\n') + '\n';
+    const contentBytes = encodeLatin1Bytes(contentStream);
+
+    // --- Assemble PDF 1.4 objects cleanly with exact byte offsets ---
+    const objs = [];
+    const addObj = body => {
+      const id = objs.length + 1;
+      objs.push({ id, body });
+      return id;
+    };
+
+    const fontF1 = addObj(encodeLatin1Bytes('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'));
+    const fontF2 = addObj(encodeLatin1Bytes('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'));
+
+    const xObjRefs = [];
+    for (const im of images) {
+      const header = encodeLatin1Bytes(
+        `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${im.rgb.length} >>\nstream\n`
+      );
+      const footer = encodeLatin1Bytes('\nendstream');
+      const imgId = addObj(concatBytes([header, im.rgb, footer]));
+      xObjRefs.push(`/${im.name} ${imgId} 0 R`);
+    }
+
+    const contentObj = addObj(concatBytes([
+      encodeLatin1Bytes(`<< /Length ${contentBytes.length} >>\nstream\n`),
+      contentBytes,
+      encodeLatin1Bytes('endstream')
+    ]));
+
+    const resXObj = xObjRefs.length ? ` /XObject << ${xObjRefs.join(' ')} >>` : '';
+    const pagesId = objs.length + 2;
+    const pageObj = addObj(encodeLatin1Bytes(
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${fmt(pageW)} ${fmt(pageH)}] ` +
+      `/Resources << /Font << /F1 ${fontF1} 0 R /F2 ${fontF2} 0 R >>${resXObj} >> ` +
+      `/Contents ${contentObj} 0 R >>`
+    ));
+    const pagesObj = addObj(encodeLatin1Bytes(`<< /Type /Pages /Kids [${pageObj} 0 R] /Count 1 >>`));
+    const catalogObj = addObj(encodeLatin1Bytes(`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`));
+
+    const chunks = [];
+    chunks.push(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+    let cursor = chunks[0].length;
+    const offsets = [0];
+    for (const o of objs) {
+      offsets.push(cursor);
+      const head = encodeLatin1Bytes(`${o.id} 0 obj\n`);
+      const tail = encodeLatin1Bytes('\nendobj\n');
+      chunks.push(head, o.body, tail);
+      cursor += head.length + o.body.length + tail.length;
+    }
+
+    const xrefOffset = cursor;
+    let xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objs.length; i++) {
+      xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    xref += `trailer\n<< /Size ${objs.length + 1} /Root ${catalogObj} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+    chunks.push(encodeLatin1Bytes(xref));
+    return concatBytes(chunks);
+  }
+
+  return { buildPdfBytes };
+});
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const STORAGE_KEY = 'net-fold.state.v1';
+  const LANG_KEY = 'net-fold.language';
+  const PALETTE = ['#4a6fa5', '#c26d4a', '#4c7c63', '#c79a3b'];
+  const DEFAULT_YAW = -0.62;
+  const DEFAULT_PITCH = 0.42;
+  const ENGINE = window.NetFoldEngine;
+  const PDF_MOD = window.NetFoldPDF;
+
+  // --- Defensive global error escape hatch ---
+  const errorBanner = el('errorBanner');
+  const errorText = el('errorText');
+  function showFatalError(msg) {
+    if (!errorBanner) return;
+    errorText.textContent = String(msg || 'Unexpected error').slice(0, 120);
+    errorBanner.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    showFatalError(ev.message || 'Script error');
+  });
+  window.addEventListener('unhandledrejection', ev => {
+    showFatalError((ev.reason && ev.reason.message) || 'Unhandled error');
+  });
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem('archive:net-fold:v002:' + STORAGE_KEY); } catch {}
+    Object.assign(state, defaultState());
+    currentCategory = 'cube';
+    errorBanner.hidden = true;
+    translate();
+    drawCanvas();
+  };
+
+  // --- Safe persistent state (schemaVersion: 1) ---
+  function defaultState() {
+    return {
+      schemaVersion: 1,
+      netId: 'cube-01',
+      fold: 0,
+      yaw: DEFAULT_YAW,
+      pitch: DEFAULT_PITCH,
+      zoom: 1,
+      activeColor: 0,
+      colorsByNet: {},
+      showNumbers: true,
+      showTabs: true,
+      sound: true
+    };
+  }
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem('archive:net-fold:v002:' + STORAGE_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== 1) return base;
+      if (ENGINE.BY_ID.has(parsed.netId)) base.netId = parsed.netId;
+      if (Number.isFinite(parsed.fold)) base.fold = Math.max(0, Math.min(100, Math.round(parsed.fold)));
+      if (Number.isFinite(parsed.activeColor) && parsed.activeColor >= -1 && parsed.activeColor < PALETTE.length) {
+        base.activeColor = Math.round(parsed.activeColor);
+      }
+      if (parsed.colorsByNet && typeof parsed.colorsByNet === 'object' && !Array.isArray(parsed.colorsByNet)) {
+        base.colorsByNet = parsed.colorsByNet;
+      }
+      if (typeof parsed.showNumbers === 'boolean') base.showNumbers = parsed.showNumbers;
+      if (typeof parsed.showTabs === 'boolean') base.showTabs = parsed.showTabs;
+      if (typeof parsed.sound === 'boolean') base.sound = parsed.sound;
+    } catch {
+      return defaultState();
+    }
+    return base;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('archive:net-fold:v002:' + STORAGE_KEY, JSON.stringify({
+        schemaVersion: 1,
+        netId: state.netId,
+        fold: Math.round(state.fold),
+        activeColor: state.activeColor,
+        colorsByNet: state.colorsByNet,
+        showNumbers: state.showNumbers,
+        showTabs: state.showTabs,
+        sound: state.sound
+      }));
+    } catch {}
+  }
+
+  const state = loadState();
+  let currentCategory = ENGINE.BY_ID.get(state.netId)?.category || 'cube';
+  let isAnimating = false;
+  let animDir = 1;
+  let animRaf = 0;
+  let lastFrameTime = 0;
+  let lastClosedSoundKey = '';
+  let toastTimer = 0;
+  let toastActionHandler = null;
+  let dragInfo = null;
+  let projectedFacesCache = [];
+
+  // Parse URL hash share parameters (#net=cube-01&fold=65&c=012012)
+  function applyHashParams() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return;
+    const params = new URLSearchParams(raw);
+    const netParam = params.get('net');
+    if (netParam && ENGINE.BY_ID.has(netParam)) {
+      state.netId = netParam;
+      currentCategory = ENGINE.BY_ID.get(netParam).category;
+    }
+    const foldParam = params.get('fold');
+    if (foldParam !== null && /^\d{1,3}$/.test(foldParam)) {
+      state.fold = Math.max(0, Math.min(100, Number(foldParam)));
+    }
+    const colorsParam = params.get('c');
+    if (colorsParam && /^[0-3_]{1,8}$/.test(colorsParam)) {
+      const arr = [...colorsParam].map(ch => ch === '_' ? -1 : Number(ch));
+      state.colorsByNet[state.netId] = arr;
+    }
+  }
+  applyHashParams();
+
+  // --- Expose simple busy hook for site.js manual update safety ---
+  window.__netFoldBusy = () => isAnimating;
+
+  // --- WebAudio crisp tactile feedback (no background / keepalive audio) ---
+  let audioCtx = null;
+  function getAudio() {
+    if (!state.sound) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+  function tone(freq, duration = 0.08, gainPeak = 0.05, type = 'triangle', delay = 0) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch {}
+  }
+  const sfxTap = () => tone(520, 0.045, 0.035, 'triangle');
+  const sfxPaint = () => tone(660, 0.06, 0.04, 'sine');
+  const sfxClosedOk = () => { tone(523.25, 0.14, 0.05, 'triangle', 0); tone(783.99, 0.22, 0.045, 'sine', 0.07); };
+  const sfxClosedBad = () => { tone(196, 0.12, 0.06, 'sawtooth', 0); tone(164.8, 0.16, 0.05, 'sawtooth', 0.09); };
+  const sfxMatchAll = () => {
+    tone(523.25, 0.12, 0.045, 'sine', 0);
+    tone(659.25, 0.12, 0.045, 'sine', 0.07);
+    tone(783.99, 0.24, 0.05, 'sine', 0.14);
+  };
+
+  function suspendAudio() {
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }
+
+  // --- Language setup ---
+  const language = el('language');
+  const dialog = document.querySelector('dialog');
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:net-fold:v002:' + LANG_KEY)); } catch {}
+  el('version').textContent = RELEASE + ' · Beta';
+  const activeVer = el('activeVersion');
+  if (activeVer) activeVer.textContent = RELEASE + ' · Beta';
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function t(key, vars) {
+    const code = currentLang();
+    const dict = messages[code] || messages.en;
+    let str = dict[key] ?? messages.en[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+    }
+    return str;
+  }
+
+  function renderRichText(node, raw) {
+    node.replaceChildren();
+    const parts = String(raw || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.append(strong);
+      } else {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function translate() {
+    const code = currentLang();
+    const dict = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = dict.appTitle;
+    language.options[0].textContent = dict.auto;
+    language.value = choice || 'auto';
+    el('language').setAttribute('aria-label', dict.language);
+    el('help').setAttribute('aria-label', dict.help);
+    el('close').setAttribute('aria-label', dict.close);
+    el('shareBtn').setAttribute('aria-label', dict.share);
+    el('shareBtn').setAttribute('title', dict.share);
+    el('resetViewBtn').setAttribute('aria-label', dict.resetView);
+    el('resetViewBtn').setAttribute('title', dict.resetView);
+    el('playBtn').setAttribute('aria-label', isAnimating ? dict.pauseFold : dict.playFold);
+    el('swatch0').setAttribute('aria-label', dict.colorBlue);
+    el('swatch1').setAttribute('aria-label', dict.colorTerracotta);
+    el('swatch2').setAttribute('aria-label', dict.colorMoss);
+    el('swatch3').setAttribute('aria-label', dict.colorAmber);
+    el('swatchErase').setAttribute('aria-label', dict.eraser);
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      node.textContent = dict[node.dataset.text] || messages.en[node.dataset.text] || '';
+    }
+    for (const node of document.querySelectorAll('[data-rich]')) {
+      renderRichText(node, dict[node.dataset.rich] || messages.en[node.dataset.rich] || '');
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'net-fold', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    updateMetaUI();
+    renderNetGrid();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem('archive:net-fold:v002:' + LANG_KEY, choice);
+      else localStorage.removeItem('archive:net-fold:v002:' + LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  function hideToast() {
+    const node = el('toast');
+    if (!node) return;
+    clearTimeout(toastTimer);
+    toastActionHandler = null;
+    try { if (node.matches(':popover-open') && node.hidePopover) node.hidePopover(); } catch {}
+    node.hidden = true;
+    const act = el('toastAction');
+    if (act) act.hidden = true;
+  }
+
+  function showToast(msg, actionLabel, onAction) {
+    const node = el('toast');
+    const msgNode = el('toastMsg');
+    const actNode = el('toastAction');
+    if (!node || !msgNode) return;
+    msgNode.textContent = msg;
+    if (actNode && actionLabel && typeof onAction === 'function') {
+      toastActionHandler = onAction;
+      actNode.textContent = actionLabel;
+      actNode.hidden = false;
+    } else if (actNode) {
+      toastActionHandler = null;
+      actNode.hidden = true;
+    }
+    node.hidden = false;
+    try { if (node.showPopover && !node.matches(':popover-open')) node.showPopover(); } catch {}
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, toastActionHandler ? 4200 : 1800);
+  }
+
+  el('toastAction').onclick = () => {
+    const fn = toastActionHandler;
+    hideToast();
+    if (typeof fn === 'function') fn();
+  };
+
+  function isViewModified() {
+    const zoomChanged = Math.abs(state.zoom - 1) > 0.01;
+    const angleChanged = state.fold > 0 && (Math.abs(state.yaw - DEFAULT_YAW) > 0.01 || Math.abs(state.pitch - DEFAULT_PITCH) > 0.01);
+    return zoomChanged || angleChanged;
+  }
+
+  // --- Helpers for active net & face colors ---
+  function getNet() {
+    return ENGINE.BY_ID.get(state.netId) || ENGINE.LIBRARY[0];
+  }
+  function getFaceColors(net) {
+    let arr = state.colorsByNet[net.id];
+    if (!Array.isArray(arr) || arr.length !== net.faces.length) {
+      arr = new Array(net.faces.length).fill(-1);
+      state.colorsByNet[net.id] = arr;
+    }
+    return arr;
+  }
+
+  // --- Update UI header, badges, status & opposite-pair diagnostics ---
+  function updateMetaUI() {
+    const net = getNet();
+    el('netCode').textContent = net.code;
+    el('netTitle').textContent = t('netLabel_' + net.id);
+    const badge = el('netBadge');
+    badge.className = 'badge ' + (net.valid ? 'valid' : 'invalid');
+    badge.textContent = net.valid ? t('netBadgeValid') : t('netBadgeInvalid');
+
+    el('foldSlider').value = String(Math.round(state.fold));
+    el('foldPct').textContent = Math.round(state.fold) + '%';
+
+    // Update play / pause icons & reset-view visibility
+    el('playIcon').hidden = isAnimating;
+    el('pauseIcon').hidden = !isAnimating;
+    el('playBtn').setAttribute('aria-label', isAnimating ? t('pauseFold') : t('playFold'));
+    el('resetViewBtn').hidden = !isViewModified();
+    el('revealOppBtn').disabled = !net.valid || !net.oppositePairs.length;
+
+    // Update swatch active ring
+    for (let i = 0; i < 4; i++) {
+      el('swatch' + i).classList.toggle('active', state.activeColor === i);
+    }
+    el('swatchErase').classList.toggle('active', state.activeColor === -1);
+
+    // Update tab states
+    for (const btn of document.querySelectorAll('.tab-btn')) {
+      const active = btn.dataset.cat === currentCategory;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+
+    // Update preferences checkboxes
+    el('prefNumbers').checked = state.showNumbers;
+    el('prefTabs').checked = state.showTabs;
+    el('prefSound').checked = state.sound;
+
+    // Fold status & live overlap check
+    const foldT = state.fold / 100;
+    const analysis = foldT >= 0.72 ? ENGINE.analyzeFold(net, foldT) : null;
+    const full = net.analysisFull;
+    const pill = el('statusBar');
+    const stText = el('statusText');
+    pill.classList.remove('is-ok', 'is-error');
+
+    if (state.fold === 0) {
+      stText.textContent = t('statusFlat');
+    } else if (state.fold >= 99) {
+      if (full.closed) {
+        pill.classList.add('is-ok');
+        stText.textContent = t('statusValidClosed', { slots: full.occupiedSlots, total: net.expectedFaces });
+      } else {
+        pill.classList.add('is-error');
+        const pairs = full.overlaps.map(([a, b]) => `${a + 1}↔${b + 1}`).join(', ');
+        stText.textContent = t('statusInvalidClosed', { pairs, missing: full.missingCount });
+      }
+    } else if (!net.valid && state.fold >= 68) {
+      pill.classList.add('is-error');
+      const pairs = (analysis?.overlaps?.length ? analysis.overlaps : full.overlaps)
+        .map(([a, b]) => `${a + 1}↔${b + 1}`).join(', ');
+      stText.textContent = t('statusInvalidPreview', { pairs });
+    } else {
+      stText.textContent = t('statusFolding', { pct: Math.round(state.fold) });
+    }
+
+    // Opposite-face pairing status
+    const pairNode = el('pairStatus');
+    pairNode.className = 'pair-status';
+    if (!net.valid || !net.oppositePairs.length) {
+      pairNode.textContent = '';
+    } else {
+      const colors = getFaceColors(net);
+      let matched = 0;
+      let adjacentWarn = false;
+      for (const [a, b] of net.oppositePairs) {
+        if (colors[a] >= 0 && colors[a] === colors[b]) matched++;
+      }
+      // Check if two non-opposite faces share the same color
+      for (let i = 0; i < colors.length; i++) {
+        if (colors[i] < 0) continue;
+        for (let j = i + 1; j < colors.length; j++) {
+          if (colors[j] !== colors[i]) continue;
+          if (net.oppositeOf.get(i) !== j) adjacentWarn = true;
+        }
+      }
+      const total = net.oppositePairs.length;
+      if (adjacentWarn) {
+        pairNode.classList.add('warn');
+        pairNode.textContent = t('pairAdjacentWarn');
+      } else if (matched === total) {
+        pairNode.classList.add('ok');
+        pairNode.textContent = t('pairAllMatched', { total });
+      } else {
+        pairNode.textContent = t('pairCount', { matched, total });
+      }
+    }
+  }
+
+  // --- SVG mini thumbnail builder for net cards ---
+  function buildThumbSvg(net) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    const b = net.bounds2D;
+    const pad = 0.25;
+    const vw = b.width + pad * 2;
+    const vh = b.height + pad * 2;
+    svg.setAttribute('viewBox', `${b.minX - pad} ${-(b.maxY + pad)} ${vw} ${vh}`);
+    svg.setAttribute('aria-hidden', 'true');
+
+    const fill = net.valid ? '#fffef9' : '#f8ebe8';
+    const stroke = net.valid ? '#345747' : '#b24336';
+    for (const face of net.faces) {
+      const poly = document.createElementNS(svgNS, 'polygon');
+      const pts = face.verts2D.map(([x, y]) => `${x.toFixed(2)},${(-y).toFixed(2)}`).join(' ');
+      poly.setAttribute('points', pts);
+      poly.setAttribute('fill', fill);
+      poly.setAttribute('stroke', stroke);
+      poly.setAttribute('stroke-width', '0.11');
+      poly.setAttribute('stroke-linejoin', 'round');
+      svg.append(poly);
+    }
+    return svg;
+  }
+
+  function renderNetGrid() {
+    const grid = el('netGrid');
+    grid.replaceChildren();
+    const items = ENGINE.LIBRARY.filter(n => n.category === currentCategory);
+    for (const net of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'net-card' + (net.id === state.netId ? ' selected' : '') + (net.valid ? '' : ' is-decoy');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', net.id === state.netId ? 'true' : 'false');
+      btn.setAttribute('aria-label', `${net.code} ${t('netLabel_' + net.id)}`);
+      const code = document.createElement('span');
+      code.className = 'card-code';
+      code.textContent = net.code;
+      btn.append(buildThumbSvg(net), code);
+      btn.onclick = () => {
+        stopAnimation();
+        state.netId = net.id;
+        lastClosedSoundKey = '';
+        sfxTap();
+        saveState();
+        updateMetaUI();
+        renderNetGrid();
+        drawCanvas();
+      };
+      grid.append(btn);
+    }
+  }
+
+  // --- High-DPI Canvas 2D / 3D renderer with painter's sort ---
+  const canvas = el('foldCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function blendWithWhite(hex, amount) {
+    const c = hex.replace('#', '');
+    const r = parseInt(c.slice(0, 2), 16);
+    const g = parseInt(c.slice(2, 4), 16);
+    const b = parseInt(c.slice(4, 6), 16);
+    const mr = Math.round(255 - (255 - r) * amount);
+    const mg = Math.round(255 - (255 - g) * amount);
+    const mb = Math.round(255 - (255 - b) * amount);
+    return `rgb(${mr},${mg},${mb})`;
+  }
+
+  function applyLight(rgbStr, shade) {
+    const m = rgbStr.match(/\d+/g);
+    if (!m) return rgbStr;
+    const r = Math.max(0, Math.min(255, Math.round(Number(m[0]) * shade)));
+    const g = Math.max(0, Math.min(255, Math.round(Number(m[1]) * shade)));
+    const b = Math.max(0, Math.min(255, Math.round(Number(m[2]) * shade)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(100, Math.floor(rect.width));
+    const h = Math.max(100, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Subtle architectural dot grid on warm paper
+    ctx.fillStyle = '#fffef9';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dedcd2';
+    const step = 22;
+    for (let gx = step; gx < w; gx += step) {
+      for (let gy = step; gy < h; gy += step) {
+        ctx.fillRect(gx - 0.8, gy - 0.8, 1.6, 1.6);
+      }
+    }
+
+    const net = getNet();
+    const foldT = state.fold / 100;
+    const faceColors = getFaceColors(net);
+
+    // Smooth camera blend: when completely flat (fold=0) gently tilt toward top-down so net reads like a blueprint
+    const tiltFactor = Math.min(1, Math.max(0, (foldT - 0.0) / 0.22));
+    const yaw = state.yaw * tiltFactor;
+    const pitch = state.pitch * tiltFactor;
+
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    function rotateCam(p) {
+      // Rotate around Y (yaw), then X (pitch)
+      const x1 = p[0] * cy + p[2] * sy;
+      const z1 = -p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+
+    const { verts3D, shift } = ENGINE.poseFaces(net, foldT);
+
+    // Compute camera projection scale dynamically so both 2D net & 3D solid fill ~68% of canvas cleanly
+    const flatSpan = Math.max(net.printBounds2D.width, net.printBounds2D.height, 2.2);
+    const solidSpan = net.solid === 'prism' ? 2.8 : 2.3;
+    const targetSpan = flatSpan * (1 - tiltFactor * 0.42) + solidSpan * (tiltFactor * 0.42);
+    const avail = Math.min(w - 46, h - 86);
+    const baseScale = (avail / Math.max(targetSpan, 1.6)) * 0.92 * state.zoom;
+    const fov = 7.5;
+    const camZ = 6.2;
+
+    const cx = w / 2;
+    const cyCenter = h / 2 - 12;
+
+    const project = p3 => {
+      const r = rotateCam(p3);
+      const persp = foldT < 0.01 ? 1 : (fov / Math.max(1.5, camZ - r[2]));
+      const px = cx + r[0] * baseScale * persp;
+      const py = cyCenter - r[1] * baseScale * persp;
+      return { x: px, y: py, z: r[2], r };
+    };
+
+    // Draw subtle shadow plane underneath 3D folded form
+    if (foldT > 0.15) {
+      ctx.save();
+      ctx.fillStyle = `rgba(38, 50, 41, ${0.06 * foldT})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cyCenter + avail * 0.34, avail * 0.28 * state.zoom, avail * 0.065 * state.zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw glue tabs in 2D / early fold phase for tactile print-preview clarity
+    if (state.showTabs && net.glueTabs.length && foldT < 0.35) {
+      const tabAlpha = 1 - foldT / 0.35;
+      ctx.save();
+      ctx.globalAlpha = tabAlpha;
+      for (const tab of net.glueTabs) {
+        const pts = tab.quad.map(p2 => project([p2[0] + shift[0], p2[1] + shift[1], shift[2]]));
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = '#ece9df';
+        ctx.fill();
+        ctx.strokeStyle = '#9aa096';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Diagonal glue hatch lines
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = '#cfcbc0';
+        ctx.lineWidth = 0.9;
+        const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+        const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+        for (let d = minX - (maxY - minY); d < maxX + (maxY - minY); d += 7) {
+          ctx.beginPath();
+          ctx.moveTo(d, minY);
+          ctx.lineTo(d + (maxY - minY), maxY);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // Sort faces back-to-front by centroid depth
+    const lightDir = ENGINE.vNorm([0.38, 0.52, 0.76]);
+    const overlapSet = (foldT >= 0.68 && !net.valid) ? net.analysisFull.overlappingFaceIds : new Set();
+    const freeEdgeKeys = new Set(net.freeEdges.map(e => `${e.faceId}:${e.edgeIdx}`));
+
+    // Identify adjacent same-color conflicts on valid nets for direct canvas feedback
+    const conflictFaceIds = new Set();
+    if (net.valid && net.oppositePairs.length) {
+      for (let i = 0; i < faceColors.length; i++) {
+        if (faceColors[i] < 0) continue;
+        for (let j = i + 1; j < faceColors.length; j++) {
+          if (faceColors[j] === faceColors[i] && net.oppositeOf.get(i) !== j) {
+            conflictFaceIds.add(i);
+            conflictFaceIds.add(j);
+          }
+        }
+      }
+    }
+
+    const drawList = net.faces.map(face => {
+      const v3 = verts3D[face.id];
+      const proj = v3.map(project);
+      const centerZ = proj.reduce((s, p) => s + p.z, 0) / proj.length;
+      const n3 = ENGINE.polyNormal(v3);
+      const rn = rotateCam(n3);
+      // Two-sided lighting so inside paper surface stays bright and readable
+      const ndl = Math.abs(ENGINE.vDot(rn, lightDir));
+      const shade = 0.84 + ndl * 0.2;
+      const isBack = rn[2] < 0;
+      const pcx = proj.reduce((s, p) => s + p.x, 0) / proj.length;
+      const pcy = proj.reduce((s, p) => s + p.y, 0) / proj.length;
+      return { face, proj, centerZ, shade, isBack, pcx, pcy };
+    }).sort((a, b) => a.centerZ - b.centerZ);
+
+    projectedFacesCache = drawList;
+
+    for (const item of drawList) {
+      const { face, proj, shade, isBack, pcx, pcy } = item;
+      const colorIdx = faceColors[face.id];
+      const isOverlap = overlapSet.has(face.id);
+
+      let baseFill;
+      if (Number.isInteger(colorIdx) && colorIdx >= 0 && PALETTE[colorIdx]) {
+        baseFill = blendWithWhite(PALETTE[colorIdx], 0.42);
+      } else if (isOverlap) {
+        baseFill = 'rgb(245,212,208)';
+      } else {
+        baseFill = isBack ? 'rgb(241,238,229)' : 'rgb(252,250,244)';
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(proj[0].x, proj[0].y);
+      for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
+      ctx.closePath();
+
+      // Semi-translucent paper when showing overlaps on decoy nets so children see BOTH colliding layers!
+      ctx.globalAlpha = isOverlap ? 0.72 : (foldT > 0.1 ? 0.94 : 1);
+      ctx.fillStyle = applyLight(baseFill, shade);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Diagonal red warning hatch on overlapping decoy faces
+      if (isOverlap) {
+        ctx.save();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(178, 67, 54, 0.35)';
+        ctx.lineWidth = 1.6;
+        const minX = Math.min(...proj.map(p => p.x)), maxX = Math.max(...proj.map(p => p.x));
+        const minY = Math.min(...proj.map(p => p.y)), maxY = Math.max(...proj.map(p => p.y));
+        for (let d = minX - (maxY - minY); d < maxX + (maxY - minY); d += 10) {
+          ctx.beginPath();
+          ctx.moveTo(d, minY);
+          ctx.lineTo(d + (maxY - minY), maxY);
+          ctx.stroke();
+        }
+        ctx.restore();
+        // Rebuild face polygon path because Canvas restore() does not restore current path
+        ctx.beginPath();
+        ctx.moveTo(proj[0].x, proj[0].y);
+        for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
+        ctx.closePath();
+      }
+
+      // Face outline: separate free cut edges (solid) from hinge fold creases (dashed) when unfolded/folding
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      if (foldT >= 0.95) {
+        ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+        ctx.lineWidth = isOverlap ? 2.1 : 1.5;
+        ctx.stroke();
+      } else {
+        const nVerts = proj.length;
+        for (let ei = 0; ei < nVerts; ei++) {
+          const pA = proj[ei];
+          const pB = proj[(ei + 1) % nVerts];
+          const isFree = freeEdgeKeys.has(`${face.id}:${ei}`);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          if (isFree) {
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#334036';
+            ctx.lineWidth = isOverlap ? 2.1 : 1.6;
+          } else {
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = isOverlap ? '#b24336' : '#4a6b58';
+            ctx.lineWidth = 1.45;
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Centered face number
+      if (state.showNumbers) {
+        const fontSize = Math.max(12, Math.min(22, baseScale * 0.28));
+        ctx.font = `650 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isOverlap ? '#8f2c22' : (colorIdx >= 0 ? '#1f2b22' : '#4a574d');
+        ctx.fillText(face.label, pcx, pcy + 0.5);
+      }
+
+      // Subtle opposite-pair dot (matched) or adjacent-conflict warning mark on the face
+      if (net.valid && colorIdx >= 0) {
+        const markY = pcy + Math.max(15, baseScale * 0.25);
+        if (conflictFaceIds.has(face.id)) {
+          ctx.save();
+          ctx.strokeStyle = '#b24336';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pcx - 3.6, markY - 3.6);
+          ctx.lineTo(pcx + 3.6, markY + 3.6);
+          ctx.moveTo(pcx + 3.6, markY - 3.6);
+          ctx.lineTo(pcx - 3.6, markY + 3.6);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const opp = net.oppositeOf.get(face.id);
+          if (opp !== undefined && faceColors[opp] === colorIdx) {
+            ctx.beginPath();
+            ctx.arc(pcx, markY, 3.3, 0, Math.PI * 2);
+            ctx.fillStyle = PALETTE[colorIdx];
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  // --- Hit testing & pointer drag (tap = paint face, drag = orbit 3D) ---
+  canvas.addEventListener('pointerdown', ev => {
+    canvas.setPointerCapture(ev.pointerId);
+    dragInfo = {
+      id: ev.pointerId,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      lastX: ev.clientX,
+      lastY: ev.clientY,
+      moved: false
+    };
+  });
+
+  canvas.addEventListener('pointermove', ev => {
+    if (!dragInfo || dragInfo.id !== ev.pointerId) return;
+    const dx = ev.clientX - dragInfo.lastX;
+    const dy = ev.clientY - dragInfo.lastY;
+    dragInfo.lastX = ev.clientX;
+    dragInfo.lastY = ev.clientY;
+    const total = Math.hypot(ev.clientX - dragInfo.startX, ev.clientY - dragInfo.startY);
+    if (total >= 6) {
+      dragInfo.moved = true;
+      // Gently nudge fold off 0 if user drags while flat so orbiting makes immediate visual sense
+      let foldNudged = false;
+      if (state.fold === 0) {
+        stopAnimation(false);
+        state.fold = 12;
+        foldNudged = true;
+      }
+      state.yaw += dx * 0.0085;
+      state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch + dy * 0.0085));
+      if (foldNudged) {
+        saveState();
+        updateMetaUI();
+      } else {
+        el('resetViewBtn').hidden = !isViewModified();
+      }
+      drawCanvas();
+    }
+  });
+
+  function paintFaceAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    // Test front-to-back
+    for (let i = projectedFacesCache.length - 1; i >= 0; i--) {
+      const item = projectedFacesCache[i];
+      const poly = item.proj.map(p => [p.x, p.y]);
+      if (ENGINE.pointInPoly2D([x, y], poly)) {
+        const net = getNet();
+        const colors = getFaceColors(net);
+        const target = state.activeColor;
+        colors[item.face.id] = (colors[item.face.id] === target && target !== -1) ? -1 : target;
+        sfxPaint();
+        // Check if all opposite pairs just got matched cleanly!
+        if (net.valid && net.oppositePairs.length) {
+          let allMatched = true;
+          let adj = false;
+          for (const [a, b] of net.oppositePairs) {
+            if (!(colors[a] >= 0 && colors[a] === colors[b])) allMatched = false;
+          }
+          for (let a = 0; a < colors.length; a++) {
+            if (colors[a] < 0) continue;
+            for (let b = a + 1; b < colors.length; b++) {
+              if (colors[b] === colors[a] && net.oppositeOf.get(a) !== b) adj = true;
+            }
+          }
+          if (allMatched && !adj) sfxMatchAll();
+        }
+        saveState();
+        updateMetaUI();
+        drawCanvas();
+        return;
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerup', ev => {
+    if (!dragInfo || dragInfo.id !== ev.pointerId) return;
+    if (!dragInfo.moved) paintFaceAt(ev.clientX, ev.clientY);
+    dragInfo = null;
+  });
+  canvas.addEventListener('pointercancel', () => { dragInfo = null; });
+
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const factor = ev.deltaY > 0 ? 0.93 : 1.07;
+    state.zoom = Math.max(0.65, Math.min(1.65, state.zoom * factor));
+    el('resetViewBtn').hidden = !isViewModified();
+    drawCanvas();
+  }, { passive: false });
+
+  // --- Fold animation loop ---
+  function stopAnimation(syncUI = true) {
+    const wasAnimating = isAnimating;
+    isAnimating = false;
+    if (animRaf) cancelAnimationFrame(animRaf);
+    animRaf = 0;
+    if (syncUI && wasAnimating) updateMetaUI();
+  }
+
+  function stepAnimation(now) {
+    if (!isAnimating) return;
+    const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
+    lastFrameTime = now;
+    state.fold += animDir * dt * 42;
+    if (state.fold >= 100) {
+      state.fold = 100;
+      triggerEndSound(100);
+      stopAnimation();
+      saveState();
+      drawCanvas();
+      return;
+    }
+    if (state.fold <= 0) {
+      state.fold = 0;
+      stopAnimation();
+      saveState();
+      drawCanvas();
+      return;
+    }
+    updateMetaUI();
+    drawCanvas();
+    animRaf = requestAnimationFrame(stepAnimation);
+  }
+
+  function triggerEndSound(val) {
+    const net = getNet();
+    const key = net.id + ':' + Math.round(val);
+    if (val >= 99 && lastClosedSoundKey !== key) {
+      lastClosedSoundKey = key;
+      if (net.valid) sfxClosedOk();
+      else sfxClosedBad();
+    } else if (val < 90) {
+      lastClosedSoundKey = '';
+    }
+  }
+
+  // --- Wire all controls ---
+  el('foldSlider').oninput = ev => {
+    const nextFold = Number(ev.target.value);
+    stopAnimation(false);
+    state.fold = nextFold;
+    triggerEndSound(state.fold);
+    saveState();
+    updateMetaUI();
+    drawCanvas();
+  };
+
+  el('btnFlat').onclick = () => {
+    stopAnimation();
+    state.fold = 0;
+    lastClosedSoundKey = '';
+    sfxTap();
+    saveState();
+    updateMetaUI();
+    drawCanvas();
+  };
+
+  el('btnSolid').onclick = () => {
+    stopAnimation();
+    state.fold = 100;
+    triggerEndSound(100);
+    saveState();
+    updateMetaUI();
+    drawCanvas();
+  };
+
+  el('playBtn').onclick = () => {
+    if (isAnimating) { stopAnimation(); return; }
+    const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      state.fold = state.fold >= 99 ? 0 : 100;
+      triggerEndSound(state.fold);
+      saveState();
+      updateMetaUI();
+      drawCanvas();
+      return;
+    }
+    animDir = state.fold >= 99 ? -1 : 1;
+    isAnimating = true;
+    lastFrameTime = 0;
+    updateMetaUI();
+    animRaf = requestAnimationFrame(stepAnimation);
+  };
+
+  el('resetViewBtn').onclick = () => {
+    state.yaw = DEFAULT_YAW;
+    state.pitch = DEFAULT_PITCH;
+    state.zoom = 1;
+    sfxTap();
+    updateMetaUI();
+    drawCanvas();
+  };
+
+  // Swatches
+  for (let i = 0; i < 4; i++) {
+    el('swatch' + i).onclick = () => {
+      state.activeColor = i;
+      sfxTap();
+      saveState();
+      updateMetaUI();
+    };
+  }
+  el('swatchErase').onclick = () => {
+    state.activeColor = -1;
+    sfxTap();
+    saveState();
+    updateMetaUI();
+  };
+
+  el('clearColorBtn').onclick = () => {
+    const net = getNet();
+    const prev = getFaceColors(net).slice();
+    if (!prev.some(c => c >= 0)) return;
+    state.colorsByNet[net.id] = new Array(net.faces.length).fill(-1);
+    sfxTap();
+    saveState();
+    updateMetaUI();
+    drawCanvas();
+    showToast(t('colorsCleared'), t('undo'), () => {
+      state.colorsByNet[net.id] = prev;
+      sfxPaint();
+      saveState();
+      updateMetaUI();
+      drawCanvas();
+      showToast(t('colorsRestored'));
+    });
+  };
+
+  el('revealOppBtn').onclick = () => {
+    const net = getNet();
+    if (!net.valid || !net.oppositePairs.length) {
+      showToast(t('netBadgeInvalid'));
+      return;
+    }
+    const colors = new Array(net.faces.length).fill(-1);
+    net.oppositePairs.forEach(([a, b], idx) => {
+      const c = idx % PALETTE.length;
+      colors[a] = c;
+      colors[b] = c;
+    });
+    state.colorsByNet[net.id] = colors;
+    sfxMatchAll();
+    saveState();
+    updateMetaUI();
+    drawCanvas();
+  };
+
+  // Category tabs
+  for (const btn of document.querySelectorAll('.tab-btn')) {
+    btn.onclick = () => {
+      currentCategory = btn.dataset.cat;
+      const first = ENGINE.LIBRARY.find(n => n.category === currentCategory);
+      if (first && ENGINE.BY_ID.get(state.netId)?.category !== currentCategory) {
+        stopAnimation();
+        state.netId = first.id;
+        lastClosedSoundKey = '';
+      }
+      sfxTap();
+      saveState();
+      updateMetaUI();
+      renderNetGrid();
+      drawCanvas();
+    };
+  }
+
+  // Export A4 printable PDF (pure JS)
+  el('exportPdfBtn').onclick = () => {
+    try {
+      const net = getNet();
+      const colors = getFaceColors(net);
+      const pdfBytes = PDF_MOD.buildPdfBytes(net, {
+        faceColors: colors,
+        palette: PALETTE,
+        showNumbers: state.showNumbers,
+        showTabs: state.showTabs,
+        title: `${t('appTitle')} — ${net.code} ${t('netLabel_' + net.id)}`,
+        subtitle: net.valid ? t('pdfSubtitleValid') : t('pdfSubtitleInvalid'),
+        legendCut: t('legendCut'),
+        legendFold: t('legendFold'),
+        legendGlue: t('legendGlue'),
+        warningNote: t('pdfWarning'),
+        version: RELEASE
+      });
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.download = `net-fold-${net.id}.pdf`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      sfxClosedOk();
+      showToast(t('pdfExported'));
+    } catch {
+      showToast(t('pdfFailed'));
+    }
+  };
+
+  // Share link (R053: interactive / parameterized tool places share in header)
+  el('shareBtn').onclick = async () => {
+    const net = getNet();
+    const colors = getFaceColors(net);
+    const params = new URLSearchParams();
+    params.set('net', net.id);
+    if (Math.round(state.fold) > 0) params.set('fold', String(Math.round(state.fold)));
+    if (colors.some(c => c >= 0)) params.set('c', colors.map(c => c >= 0 ? String(c) : '_').join(''));
+    const shareUrl = location.origin === 'null'
+      ? `#${params.toString()}`
+      : `${location.origin}${location.pathname}#${params.toString()}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t('appTitle'), url: shareUrl });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast(t('copied'));
+        return;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(t('copied'));
+    } catch {
+      showToast(t('copyFailed'));
+    }
+  };
+
+  // Help dialog & preferences
+  el('help').onclick = () => dialog.showModal();
+  el('prefNumbers').onchange = ev => { state.showNumbers = ev.target.checked; saveState(); drawCanvas(); };
+  el('prefTabs').onchange = ev => { state.showTabs = ev.target.checked; saveState(); drawCanvas(); };
+  el('prefSound').onchange = ev => { state.sound = ev.target.checked; saveState(); if (state.sound) sfxTap(); };
+
+  document.addEventListener('keydown', ev => {
+    if (ev.key === '?' && !ev.ctrlKey && !ev.metaKey && !dialog.open &&
+        !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      dialog.showModal();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (isAnimating) stopAnimation();
+      suspendAudio();
+    }
+  });
+
+  window.addEventListener('resize', drawCanvas);
+
+  // Initial paint
+  translate();
+  drawCanvas();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'net-fold-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
