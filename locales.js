@@ -98,7 +98,8 @@ const messages = {
     "helpIntro1": "**Fold & orbit:** Drag the single slider to fold smoothly from a flat 2D net to a 3D solid. Drag the canvas to rotate; scroll to zoom.",
     "helpIntro2": "**Spot overlaps:** Try the 4 **Traps** nets to see which faces collide into the same spot when folded to 100%.",
     "helpIntro3": "**Paint opposite faces:** Pick a color swatch and tap any face on the 2D or 3D model. Valid nets check whether same-colored faces sit opposite each other.",
-    "helpIntro4": "**Print A4 PDF:** Click **Print A4 PDF** to generate a crisp vector sheet with solid cut lines, dashed fold creases, and angled glue tabs—zero external libraries needed."
+    "helpIntro4": "**Print A4 PDF:** Click **Print A4 PDF** to generate a crisp vector sheet with solid cut lines, dashed fold creases, and angled glue tabs—zero external libraries needed.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -197,7 +198,8 @@ const messages = {
     "helpIntro1": "**單桿摺疊與旋轉：** 拖曳**摺疊滑桿**就能即時從 2D 展開圖摺成 3D 立體；拖曳畫布旋轉視角，滾輪或按鈕可縮放與重設。",
     "helpIntro2": "**實測重疊失敗：** 切換到**「干擾圖 · 4」**，親眼觀察田字塊、雙翼同側、一字長條與 3×2 長方形為什麼會撞在一起缺蓋子。",
     "helpIntro3": "**標記對面顏色：** 先點選色票，再直接點紙面就能上色；系統會即時判斷同色是否為**對面**，若塗到相鄰面會貼心提醒。",
-    "helpIntro4": "**輸出 A4 紙模 PDF：** 點選**「輸出 A4 紙模 PDF」**即可在本機免連網產生含實線裁切、虛線折線與梯形黏貼邊的高清向量列印檔。"
+    "helpIntro4": "**輸出 A4 紙模 PDF：** 點選**「輸出 A4 紙模 PDF」**即可在本機免連網產生含實線裁切、虛線折線與梯形黏貼邊的高清向量列印檔。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -296,7 +298,8 @@ const messages = {
     "helpIntro1": "**单杆折叠与旋转：** 拖动**折叠滑块**即可实时从 2D 展开图折成 3D 立体；拖动画布旋转视角。",
     "helpIntro2": "**实测重叠失败：** 切换到**“干扰图 · 4”**，观察常见错误展开图为什么会重叠缺面。",
     "helpIntro3": "**标记对面颜色：** 选择色票后点击纸面即可上色，系统自动判断同色是否为**对面**。",
-    "helpIntro4": "**导出 A4 纸模 PDF：** 一键生成含实线裁切、虚线折线与梯形粘贴边的纯矢量 PDF。"
+    "helpIntro4": "**导出 A4 纸模 PDF：** 一键生成含实线裁切、虚线折线与梯形粘贴边的纯矢量 PDF。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -395,7 +398,8 @@ const messages = {
     "helpIntro1": "**折りたたみ：** スライダーで 2D 展開図から立体へ滑らかに折れます。ドラッグで回転できます。",
     "helpIntro2": "**失敗例：** 「失敗例 · 4」を選んで、なぜ面が重なるか確認できます。",
     "helpIntro3": "**対面カラー：** 色を選んで面をタップし、向かい合う面を同じ色で確かめましょう。",
-    "helpIntro4": "**A4 型紙 PDF：** 切り線・折り線・のりしろ付きの PDF をオフラインで出力します。"
+    "helpIntro4": "**A4 型紙 PDF：** 切り線・折り線・のりしろ付きの PDF をオフラインで出力します。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -494,7 +498,8 @@ const messages = {
     "helpIntro1": "**접기 & 회전:** 슬라이더로 2D 전개도를 3D 입체로 접고 드래그해 회전합니다.",
     "helpIntro2": "**겹침 확인:** 오류 예시 4종을 접어 왜 겹치는지 직접 확인해 보세요.",
     "helpIntro3": "**마주보는 면:** 색을 골라 면을 눌러 마주보는 면을 확인하세요.",
-    "helpIntro4": "**A4 PDF 출력:** 자르는 선, 접는 점선, 풀칠 면이 포함된 PDF를 즉시 만듭니다."
+    "helpIntro4": "**A4 PDF 출력:** 자르는 선, 접는 점선, 풀칠 면이 포함된 PDF를 즉시 만듭니다.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -593,7 +598,8 @@ const messages = {
     "helpIntro1": "**Plegar y girar:** Arrastra el control para pasar de 2D a 3D.",
     "helpIntro2": "**Detectar errores:** Prueba las 4 redes con solapamiento.",
     "helpIntro3": "**Caras opuestas:** Elige un color y toca cada cara para emparejar.",
-    "helpIntro4": "**PDF A4:** Exporta recortables con dobleces y solapas sin conexión."
+    "helpIntro4": "**PDF A4:** Exporta recortables con dobleces y solapas sin conexión.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -692,7 +698,8 @@ const messages = {
     "helpIntro1": "**Dobrar e girar:** Use o controle deslizante para dobrar 2D em 3D.",
     "helpIntro2": "**Testar erros:** Veja por que 4 planificações sobrepõem.",
     "helpIntro3": "**Faces opostas:** Escolha uma cor e toque nas faces.",
-    "helpIntro4": "**PDF A4:** Gere moldes com tracejado e abas sem internet."
+    "helpIntro4": "**PDF A4:** Gere moldes com tracejado e abas sem internet.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -791,7 +798,8 @@ const messages = {
     "helpIntro1": "**Plier et tourner :** Le curseur plie le patron 2D en 3D en temps réel.",
     "helpIntro2": "**Voir les erreurs :** Testez les 4 patrons pièges.",
     "helpIntro3": "**Faces opposées :** Touchez les faces pour les associer par couleur.",
-    "helpIntro4": "**PDF A4 :** Téléchargez un patron vectoriel prêt à découper."
+    "helpIntro4": "**PDF A4 :** Téléchargez un patron vectoriel prêt à découper.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -890,7 +898,8 @@ const messages = {
     "helpIntro1": "**Falten & Drehen:** Schiebe den Regler von 2D nach 3D.",
     "helpIntro2": "**Fehler prüfen:** Teste 4 falsche Würfelnetze.",
     "helpIntro3": "**Gegenüber:** Färbe gegenüberliegende Flächen gleich.",
-    "helpIntro4": "**A4-PDF:** Erzeuge druckbare Vektorvorlagen offline."
+    "helpIntro4": "**A4-PDF:** Erzeuge druckbare Vektorvorlagen offline.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -989,7 +998,8 @@ const messages = {
     "helpIntro1": "**Piega e ruota:** Usa lo slider per passare da 2D a 3D.",
     "helpIntro2": "**Scopri gli errori:** Prova le 4 reti che si sovrappongono.",
     "helpIntro3": "**Facce opposte:** Tocca le facce per colorarle a coppie.",
-    "helpIntro4": "**PDF A4:** Esporta sagome con tratteggi e linguette."
+    "helpIntro4": "**PDF A4:** Esporta sagome con tratteggi e linguette.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -1088,7 +1098,8 @@ const messages = {
     "helpIntro1": "**Сборка:** Ползунок плавно складывает 2D-развёртку в 3D-фигуру.",
     "helpIntro2": "**Ошибки:** Проверьте 4 неверные развёртки куба.",
     "helpIntro3": "**Пары граней:** Отметьте противоположные грани одним цветом.",
-    "helpIntro4": "**PDF A4:** Выгрузите макет с пунктирными сгибами и клапанами."
+    "helpIntro4": "**PDF A4:** Выгрузите макет с пунктирными сгибами и клапанами.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -1187,7 +1198,8 @@ const messages = {
     "helpIntro1": "**Katla ve döndür:** Sürgüyle 2D’den 3D’ye katlayın.",
     "helpIntro2": "**Hataları gör:** 4 çakışan açılımı test edin.",
     "helpIntro3": "**Karşı yüzler:** Yüzlere dokunup renklendirin.",
-    "helpIntro4": "**A4 PDF:** Kesik çizgili ve kulakçıklı şablon indirin."
+    "helpIntro4": "**A4 PDF:** Kesik çizgili ve kulakçıklı şablon indirin.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1286,7 +1298,8 @@ const messages = {
     "helpIntro1": "**الطي والدوران:** حرّك الشريط لطي الشبكة من 2D إلى 3D.",
     "helpIntro2": "**اكتشف الأخطاء:** جرّب الشبكات الأربع المتداخلة.",
     "helpIntro3": "**الأوجه المتقابلة:** لوّن الأوجه المتقابلة بنفس اللون.",
-    "helpIntro4": "**PDF A4:** أنشئ نموذجًا للطباعة مع ألسنة لصق."
+    "helpIntro4": "**PDF A4:** أنشئ نموذجًا للطباعة مع ألسنة لصق.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1385,7 +1398,8 @@ const messages = {
     "helpIntro1": "**मोड़ें और घुमाएँ:** स्लाइडर से 2D को 3D में मोड़ें।",
     "helpIntro2": "**गलती देखें:** 4 ओवरलैप होने वाले नेट आज़माएँ।",
     "helpIntro3": "**विपरीत फलक:** फलक पर टैप कर रंग भरें।",
-    "helpIntro4": "**A4 PDF:** ऑफ़लाइन प्रिंट शीट बनाएँ।"
+    "helpIntro4": "**A4 PDF:** ऑफ़लाइन प्रिंट शीट बनाएँ।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1484,7 +1498,8 @@ const messages = {
     "helpIntro1": "**ভাঁজ করুন:** স্লাইডার দিয়ে 2D থেকে 3D ভাঁজ করুন।",
     "helpIntro2": "**ভুল দেখুন:** ৪টি ভুল নেট পরীক্ষা করুন।",
     "helpIntro3": "**বিপরীত তল:** তলে ট্যাপ করে রঙ মেলান।",
-    "helpIntro4": "**A4 PDF:** অফলাইনে প্রিন্টযোগ্য ছাঁচ বানান।"
+    "helpIntro4": "**A4 PDF:** অফলাইনে প্রিন্টযোগ্য ছাঁচ বানান।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1583,7 +1598,8 @@ const messages = {
     "helpIntro1": "**Lipat & putar:** Geser kontrol untuk melipat 2D ke 3D.",
     "helpIntro2": "**Cek salah:** Coba 4 jaring yang bertumpuk.",
     "helpIntro3": "**Sisi berlawanan:** Warnai sisi untuk mencocokkan.",
-    "helpIntro4": "**PDF A4:** Buat pola cetak luring lengkap dengan lidah lem."
+    "helpIntro4": "**PDF A4:** Buat pola cetak luring lengkap dengan lidah lem.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1682,7 +1698,8 @@ const messages = {
     "helpIntro1": "**Gấp & xoay:** Kéo thanh trượt để chuyển từ 2D sang 3D.",
     "helpIntro2": "**Kiểm tra lỗi:** Thử 4 hình bị trùng khi gấp.",
     "helpIntro3": "**Mặt đối diện:** Chạm vào mặt để tô màu đối chiếu.",
-    "helpIntro4": "**PDF A4:** Xuất bản in ngoại tuyến có nếp gấp và mép dán."
+    "helpIntro4": "**PDF A4:** Xuất bản in ngoại tuyến có nếp gấp và mép dán.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1781,7 +1798,8 @@ const messages = {
     "helpIntro1": "**พับและหมุน:** เลื่อนแถบเพื่อพับจาก 2D เป็น 3D",
     "helpIntro2": "**ทดสอบข้อผิดพลาด:** ลอง 4 รูปที่พับแล้วซ้อนกัน",
     "helpIntro3": "**หน้าตรงข้าม:** แตะหน้าเพื่อระบายสีจับคู่",
-    "helpIntro4": "**PDF A4:** สร้างไฟล์พิมพ์พร้อมรอยพับและลิ้นทากาว"
+    "helpIntro4": "**PDF A4:** สร้างไฟล์พิมพ์พร้อมรอยพับและลิ้นทากาว",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
